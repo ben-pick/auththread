@@ -51,7 +51,7 @@ describe("loadServerConfig", () => {
       AUTHTHREAD_DRIFT: "true",
       AUTHTHREAD_DB: "/tmp/auththread.db",
     });
-    expect(config.drift).toEqual({ intervalMs: 900000, timeoutMs: 15000 });
+    expect(config.drift).toEqual({ intervalMs: 900000, timeoutMs: 60000 });
 
     const custom = await run({
       AUTHTHREAD_DRIFT: "true",

@@ -35,7 +35,11 @@ export interface ProviderConformanceFixtures<Settings = unknown> {
   /** Events whose feed item carries the trace ID exactly. */
   readonly exact: readonly ProviderEvent[];
   readonly hints: readonly ProviderEvent[];
-  /** Required when the adapter declares the config capability. */
+  /**
+   * Required when the adapter declares the config capability. The fixture
+   * proves the shape; the adapter package must also test fetchConfig against
+   * recorded provider payloads.
+   */
   readonly config?: ConfigSnapshot;
   /** A second snapshot that must produce exactly these change codes. */
   readonly configChange?: {

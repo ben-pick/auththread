@@ -64,6 +64,10 @@ Normalise untrusted provider data into `connections` and `hooks`, then call
 Use an explicit settings allowlist: a denylist leaks keys such as `decryptionKey`. A
 certificate field is only a fingerprint over the normalised certificate body.
 
+Conformance validates the snapshot shape, not the network. The adapter package must also
+have a test that calls `fetchConfig` against a recorded Management API payload and asserts
+the sealed snapshot, as `packages/providers/auth0/src/config.test.ts` does.
+
 ## 6. Prove it
 
 Add recorded, redacted payloads and a test in your package:

@@ -14,6 +14,5 @@ export {
   certificateFingerprint,
   configDigest,
   diffConfig,
-  isSecretSettingKey,
   sealConfigSnapshot,
 } from "@auththread/config";

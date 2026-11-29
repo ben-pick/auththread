@@ -397,4 +397,65 @@ describe("checkConfigDrift", () => {
       expect(run.failed).toBe(1);
     }).pipe(Effect.provide(memoryConfigStoreLayer)),
   );
+
+  it.effect("rejects a snapshot whose hash does not cover its content", () =>
+    Effect.gen(function* () {
+      const store = yield* ConfigStore;
+      const good = snap(undefined, undefined, 1);
+      const tampered = {
+        ...good,
+        connections: [connection({ name: "Changed" })],
+      };
+
+      const run = yield* checkConfigDrift({
+        targets: [target],
+        sources: [{ id: "auth0", fetchConfig: () => Effect.succeed(tampered) }],
+        onDrift: () => Effect.void,
+        onError: () => Effect.void,
+      });
+      expect(run.failed).toBe(1);
+      expect(yield* store.latest("acme", "auth0")).toEqual(Option.none());
+    }).pipe(Effect.provide(memoryConfigStoreLayer)),
+  );
+
+  it.effect("turns a synchronous onDrift throw into a per-target failure", () =>
+    Effect.gen(function* () {
+      const store = yield* ConfigStore;
+      yield* store.append("acme", "auth0", snap(undefined, undefined, 1));
+
+      const run = yield* checkConfigDrift({
+        targets: [target],
+        sources: [
+          source(snap([connection({ name: "Changed" })], undefined, 2)),
+        ],
+        onDrift: () => {
+          throw new Error("sync callback");
+        },
+        onError: () => Effect.void,
+      });
+      expect(run.failed).toBe(1);
+      expect(run.drifted).toBe(0);
+    }).pipe(Effect.provide(memoryConfigStoreLayer)),
+  );
+
+  it.effect("turns a synchronous store throw into a per-target failure", () =>
+    Effect.gen(function* () {
+      const store = Layer.succeed(
+        ConfigStore,
+        ConfigStore.of({
+          latest: () => {
+            throw new Error("sync store");
+          },
+          append: () => Effect.void,
+        }),
+      );
+      const run = yield* checkConfigDrift({
+        targets: [target],
+        sources: [source(snap())],
+        onDrift: () => Effect.void,
+        onError: () => Effect.void,
+      }).pipe(Effect.provide(store));
+      expect(run.failed).toBe(1);
+    }),
+  );
 });

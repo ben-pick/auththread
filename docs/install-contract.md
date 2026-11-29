@@ -53,7 +53,7 @@ stored. Use `apiKeyHash` when the platform can compute the hash before deploy.
 | `AUTHTHREAD_DB` | no | memory | SQLite path. Set it for restart recovery and config drift. |
 | `AUTHTHREAD_DRIFT` | no | `false` | Run provider config drift. Needs `AUTHTHREAD_DB`. |
 | `AUTHTHREAD_DRIFT_INTERVAL_MS` | no | `900000` | Drift interval, minimum `60000`. |
-| `AUTHTHREAD_DRIFT_TIMEOUT_MS` | no | `15000` | Per-provider fetch timeout, minimum `1000`. |
+| `AUTHTHREAD_DRIFT_TIMEOUT_MS` | no | `60000` | Per-provider budget, minimum `1000`. Auth0 makes several calls, each with a 15 second abort. |
 | `AUTHTHREAD_QUIET_MS` | no | `600000` | Finalise a journey after this quiet period. |
 | `AUTHTHREAD_CORRELATION_WINDOW_MS` | no | `120000` | Hint/transaction join window. |
 | `AUTHTHREAD_TTL_MS` | no | `7200000` | Prune items older than this. |

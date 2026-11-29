@@ -14,7 +14,6 @@ export {
   certificateFingerprint,
   configDigest,
   diffConfig,
-  isSecretSettingKey,
   sealConfigSnapshot,
 } from "./config.ts";
 export type {

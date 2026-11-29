@@ -177,7 +177,7 @@ export const loadServerConfig: Effect.Effect<ServerConfig, ServerConfigError> =
         issues,
         1_000,
         Number.MAX_SAFE_INTEGER,
-      ) ?? 15_000;
+      ) ?? 60_000;
     if (!driftEnabled && driftIntervalRaw !== undefined) {
       issues.push(
         "AUTHTHREAD_DRIFT_INTERVAL_MS requires AUTHTHREAD_DRIFT=true",

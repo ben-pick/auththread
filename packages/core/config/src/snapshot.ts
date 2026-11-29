@@ -155,13 +155,3 @@ export const sealConfigSnapshot = (
   connections: content.connections,
   hooks: content.hooks,
 });
-
-/**
- * Conservative helper for consumers that only have an option record. The Auth0
- * adapter uses an explicit allowlist instead, because a denylist misses keys
- * such as `decryptionKey`.
- */
-export const isSecretSettingKey = (key: string): boolean =>
-  /secret|private_?key|password|api_?key|credential|decryption|signing_?key/i.test(
-    key,
-  );

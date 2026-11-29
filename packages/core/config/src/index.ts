@@ -32,7 +32,6 @@ export {
   certificateFingerprint,
   configDigest,
   HookConfigSchema,
-  isSecretSettingKey,
   SigningCertificateSchema,
   sealConfigSnapshot,
 } from "./snapshot.ts";

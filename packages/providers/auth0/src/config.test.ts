@@ -216,6 +216,22 @@ describe("auth0 fetchConfig", () => {
     }),
   );
 
+  it.effect("fails an empty connections body instead of baselining", () =>
+    Effect.gen(function* () {
+      const error = yield* withFetch(
+        (url) =>
+          url.pathname === "/api/v2/connections" ? {} : { actions: [] },
+        auth0Adapter
+          .fetchConfig?.({
+            domain: "acme.auth0.com",
+            managementToken: "token",
+          })
+          .pipe(Effect.flip) ?? Effect.die("missing fetchConfig"),
+      );
+      expect(error.message).toContain("invalid auth0 connections response");
+    }),
+  );
+
   it.effect("fails a connection without options", () =>
     Effect.gen(function* () {
       const error = yield* withFetch(

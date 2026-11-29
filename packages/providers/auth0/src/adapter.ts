@@ -70,7 +70,8 @@ const ConnectionSchema = Schema.Struct({
 });
 
 const ConnectionPageSchema = Schema.Struct({
-  connections: Schema.optionalKey(Schema.Array(ConnectionSchema)),
+  // Required: an empty 200 body must fail, not baseline an empty tenant.
+  connections: Schema.Array(ConnectionSchema),
   next: Schema.optionalKey(Schema.String),
 });
 
