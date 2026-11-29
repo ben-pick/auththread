@@ -28,6 +28,32 @@ assert(
   workerPackage.dependencies?.["@auththread/sdk"]?.startsWith("^") === true,
   "the Worker template must install a published @auththread/sdk version",
 );
+
+const sdkVersion = (
+  JSON.parse(read("packages/sdk/package.json")) as { version?: string }
+).version;
+const templateSdkRange = workerPackage.dependencies?.["@auththread/sdk"];
+
+const notOlder = (
+  range: string | undefined,
+  version: string | undefined,
+): boolean => {
+  if (range === undefined || version === undefined) return false;
+  const [rangeMajor = 0, rangeMinor = 0] = range
+    .replace(/^\^/, "")
+    .split(".")
+    .map(Number);
+  const [versionMajor = 0, versionMinor = 0] = version.split(".").map(Number);
+  return (
+    rangeMajor > versionMajor ||
+    (rangeMajor === versionMajor && rangeMinor >= versionMinor)
+  );
+};
+
+assert(
+  notOlder(templateSdkRange, sdkVersion),
+  "the Worker template's @auththread/sdk range must not be older than the workspace SDK",
+);
 assert(
   workerPackage.scripts?.deploy === "wrangler deploy",
   "the Worker template must deploy with Wrangler",
