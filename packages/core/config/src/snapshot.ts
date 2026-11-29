@@ -1,0 +1,165 @@
+import { compareStrings, sha256Hex } from "@auththread/schema";
+import { Schema } from "effect";
+
+export const CONFIG_SNAPSHOT_VERSION = "1" as const;
+
+/** A derived hint. `strategy` is the provider's exact value and the primary key for changes. */
+export const CONNECTION_PROTOCOLS = [
+  "saml",
+  "oidc",
+  "oauth2",
+  "other",
+] as const;
+
+export type ConnectionProtocol = (typeof CONNECTION_PROTOCOLS)[number];
+
+export const SigningCertificateSchema = Schema.Struct({
+  fingerprint: Schema.String.check(Schema.isMinLength(1)),
+});
+
+export type SigningCertificate = Schema.Schema.Type<
+  typeof SigningCertificateSchema
+>;
+
+export const ConnectionConfigSchema = Schema.Struct({
+  id: Schema.String.check(Schema.isMinLength(1)),
+  name: Schema.optionalKey(Schema.String),
+  strategy: Schema.String.check(Schema.isMinLength(1)),
+  protocol: Schema.Literals(CONNECTION_PROTOCOLS),
+  enabled: Schema.optionalKey(Schema.Boolean),
+  domains: Schema.Array(Schema.String),
+  signingCerts: Schema.Array(SigningCertificateSchema),
+  claims: Schema.Record(
+    Schema.String,
+    Schema.Union([Schema.String, Schema.Array(Schema.String)]),
+  ),
+  settings: Schema.Record(
+    Schema.String,
+    Schema.Union([Schema.String, Schema.Number, Schema.Boolean]),
+  ),
+});
+
+export type ConnectionConfig = Schema.Schema.Type<
+  typeof ConnectionConfigSchema
+>;
+
+export const HookConfigSchema = Schema.Struct({
+  id: Schema.String.check(Schema.isMinLength(1)),
+  name: Schema.String.check(Schema.isMinLength(1)),
+  version: Schema.String,
+  // Optional so a provider that omits the timestamp never turns "now" into a change.
+  updatedAt: Schema.optionalKey(Schema.Number),
+  status: Schema.optionalKey(Schema.String),
+  runtime: Schema.optionalKey(Schema.String),
+  triggers: Schema.optionalKey(Schema.Array(Schema.String)),
+});
+
+export type HookConfig = Schema.Schema.Type<typeof HookConfigSchema>;
+
+export const ConfigSnapshotSchema = Schema.Struct({
+  version: Schema.Literal(CONFIG_SNAPSHOT_VERSION),
+  provider: Schema.String.check(Schema.isMinLength(1)),
+  fetchedAt: Schema.Number,
+  hash: Schema.String.check(Schema.isMinLength(1)),
+  connections: Schema.Array(ConnectionConfigSchema),
+  hooks: Schema.Array(HookConfigSchema),
+});
+
+export type ConfigSnapshot = Schema.Schema.Type<typeof ConfigSnapshotSchema>;
+
+export interface ConfigContent {
+  readonly provider: string;
+  readonly connections: readonly ConnectionConfig[];
+  readonly hooks: readonly HookConfig[];
+}
+
+/**
+ * SHA-256 of the normalised certificate body, not an X.509 thumbprint.
+ *
+ * The armour and all whitespace are removed first, so a PEM certificate and the
+ * same certificate as bare base64 DER produce the same fingerprint.
+ */
+export const certificateFingerprint = (certificate: string): string =>
+  sha256Hex(
+    certificate
+      .replace(/[ \t]*-----(?:BEGIN|END)[^-]*-----[ \t]*/g, "")
+      .replace(/\s+/g, ""),
+  );
+
+const uniqueSorted = (values: readonly string[]): string[] =>
+  [...new Set(values)].sort(compareStrings);
+
+const sortedRecord = <Value>(
+  values: Readonly<Record<string, Value>>,
+): Record<string, Value> => {
+  const output: Record<string, Value> = {};
+  for (const key of Object.keys(values).sort(compareStrings)) {
+    const value = values[key];
+    if (value !== undefined) output[key] = value;
+  }
+  return output;
+};
+
+const digestConnection = (connection: ConnectionConfig) => ({
+  id: connection.id,
+  ...(connection.name === undefined ? {} : { name: connection.name }),
+  strategy: connection.strategy,
+  protocol: connection.protocol,
+  ...(connection.enabled === undefined ? {} : { enabled: connection.enabled }),
+  domains: uniqueSorted(connection.domains),
+  signingCerts: [...connection.signingCerts].sort((left, right) =>
+    compareStrings(left.fingerprint, right.fingerprint),
+  ),
+  // Claim arrays keep the provider's order: a SAML fieldsMap array is an
+  // ordered fallback list, not a set.
+  claims: sortedRecord(connection.claims),
+  settings: sortedRecord(connection.settings),
+});
+
+const digestHook = (hook: HookConfig) => ({
+  id: hook.id,
+  name: hook.name,
+  version: hook.version,
+  ...(hook.updatedAt === undefined ? {} : { updatedAt: hook.updatedAt }),
+  ...(hook.status === undefined ? {} : { status: hook.status }),
+  ...(hook.runtime === undefined ? {} : { runtime: hook.runtime }),
+  ...(hook.triggers === undefined ? {} : { triggers: hook.triggers }),
+});
+
+/**
+ * Stable JSON over the snapshot content. `fetchedAt` and `hash` are excluded so
+ * a refetch at a different time does not produce a change.
+ */
+export const configDigest = (content: ConfigContent): string =>
+  sha256Hex(
+    JSON.stringify({
+      version: CONFIG_SNAPSHOT_VERSION,
+      provider: content.provider,
+      connections: [...content.connections]
+        .sort((left, right) => compareStrings(left.id, right.id))
+        .map(digestConnection),
+      hooks: [...content.hooks]
+        .sort((left, right) => compareStrings(left.id, right.id))
+        .map(digestHook),
+    }),
+  );
+
+export const sealConfigSnapshot = (
+  content: ConfigContent,
+  fetchedAt: number,
+): ConfigSnapshot => ({
+  version: CONFIG_SNAPSHOT_VERSION,
+  provider: content.provider,
+  fetchedAt,
+  hash: configDigest(content),
+  connections: content.connections,
+  hooks: content.hooks,
+});
+
+/**
+ * Conservative helper for consumers that only have an option record. The Auth0
+ * adapter uses an explicit allowlist instead, because a denylist misses keys
+ * such as `decryptionKey`.
+ */
+export const isSecretSettingKey = (key: string): boolean =>
+  /secret|private_?key|password|api_?key|credential/i.test(key);

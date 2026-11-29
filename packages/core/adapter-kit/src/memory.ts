@@ -211,6 +211,7 @@ export const staticSettings = <Settings>(
   const byKey = new Map(tenants.map((tenant) => [tenant.apiKeyHash, tenant]));
   return {
     getTenant: (apiKeyHash) => Effect.succeed(byKey.get(apiKeyHash) ?? null),
+    list: () => Effect.succeed(tenants),
   };
 };
 

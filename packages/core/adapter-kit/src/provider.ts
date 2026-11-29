@@ -1,3 +1,4 @@
+import type { ConfigSnapshot } from "@auththread/config";
 import type {
   Attributes,
   CorrelationHints,
@@ -48,16 +49,7 @@ export interface ParseContext {
   readonly hashUser: (value: string) => string;
 }
 
-export interface ConfigSnapshot {
-  readonly provider: string;
-  readonly fetchedAt: number;
-  readonly hash: string;
-  readonly hooks: ReadonlyArray<{
-    readonly name: string;
-    readonly version: string;
-    readonly updatedAt: number;
-  }>;
-}
+export type { ConfigSnapshot };
 
 export interface ProviderAdapter<Settings = unknown> {
   readonly id: string;

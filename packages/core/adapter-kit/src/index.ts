@@ -1,4 +1,23 @@
 export type {
+  ConfigChange,
+  ConfigChangeCode,
+  ConfigContent,
+  ConfigSnapshot,
+  ConnectionConfig,
+  HookConfig,
+  SigningCertificate,
+} from "./config.ts";
+export {
+  CONFIG_CHANGE_CODES,
+  CONFIG_SNAPSHOT_VERSION,
+  ConfigSnapshotSchema,
+  certificateFingerprint,
+  configDigest,
+  diffConfig,
+  isSecretSettingKey,
+  sealConfigSnapshot,
+} from "./config.ts";
+export type {
   EndToEndFixture,
   EndToEndInput,
   StitcherLike,
@@ -46,7 +65,6 @@ export {
 } from "./memory.ts";
 export type {
   Capability,
-  ConfigSnapshot,
   Correlation,
   Feed,
   FeedRequest,

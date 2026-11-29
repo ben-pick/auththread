@@ -94,6 +94,7 @@ export class SettingsStore extends Context.Service<
     getTenant(
       apiKeyHash: string,
     ): Effect.Effect<TenantSettings | null, SettingsError>;
+    list(): Effect.Effect<readonly TenantSettings[], SettingsError>;
   }
 >()("auththread/SettingsStore") {}
 

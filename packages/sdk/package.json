@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@auththread/adapter-kit": "workspace:^",
+    "@auththread/config": "workspace:^",
     "@auththread/runtime-cloudflare": "workspace:^",
     "@auththread/runtime-node": "workspace:^",
     "@auththread/schema": "workspace:^",

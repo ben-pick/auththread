@@ -1,3 +1,4 @@
+import { sealConfigSnapshot } from "@auththread/config";
 import {
   buildJourney,
   type Journey,
@@ -70,9 +71,49 @@ interface Settings {
   readonly secret: string;
 }
 
+const configFixture = sealConfigSnapshot(
+  {
+    provider: "fake",
+    connections: [
+      {
+        id: "con_1",
+        name: "Fake",
+        strategy: "fake",
+        protocol: "other",
+        domains: ["example.com"],
+        signingCerts: [],
+        claims: { email: "email" },
+        settings: { issuer: "https://example.com" },
+      },
+    ],
+    hooks: [{ id: "hook_1", name: "Hook", version: "v1" }],
+  },
+  1,
+);
+
+const configAfter = sealConfigSnapshot(
+  {
+    provider: "fake",
+    connections: [
+      {
+        id: "con_1",
+        name: "Fake",
+        strategy: "fake",
+        protocol: "other",
+        domains: ["example.com"],
+        signingCerts: [],
+        claims: { email: "email" },
+        settings: { issuer: "https://example.com" },
+      },
+    ],
+    hooks: [{ id: "hook_1", name: "Hook", version: "v2" }],
+  },
+  2,
+);
+
 const fakeAdapter: ProviderAdapter<Settings> = {
   id: "fake",
-  capabilities: ["event-feed"],
+  capabilities: ["event-feed", "config"],
   authorizeParams: (traceId) => ({ trace: traceId }),
   feeds: [
     {
@@ -106,6 +147,7 @@ const fakeAdapter: ProviderAdapter<Settings> = {
     event.type === "login_failure"
       ? { outcome: "failed", errorCode: "bad" }
       : { outcome: "success" },
+  fetchConfig: () => Effect.succeed(configFixture),
 };
 
 const providerFixtures = {
@@ -158,6 +200,11 @@ const providerFixtures = {
       attributes: {},
     },
   ],
+  config: configFixture,
+  configChange: {
+    after: configAfter,
+    codes: ["auth.config.hook.version.changed"] as const,
+  },
 };
 
 describe("provider conformance", () => {
@@ -204,6 +251,32 @@ describe("provider conformance", () => {
         );
         expect(report.failures.join(" ")).toContain("raw personal data");
       }),
+  );
+
+  it.effect("fails a config fixture whose hash is wrong", () =>
+    Effect.gen(function* () {
+      const report = yield* runProviderConformance(fakeAdapter, {
+        ...providerFixtures,
+        config: { ...configFixture, hash: "f".repeat(64) },
+      });
+      expect(report.ok).toBe(false);
+      expect(report.failures.join(" ")).toContain(
+        "hash does not match configDigest",
+      );
+    }),
+  );
+
+  it.effect("fails a config fixture without a non-empty change", () =>
+    Effect.gen(function* () {
+      const report = yield* runProviderConformance(fakeAdapter, {
+        ...providerFixtures,
+        configChange: { after: configFixture, codes: [] },
+      });
+      expect(report.ok).toBe(false);
+      expect(report.failures.join(" ")).toContain(
+        "configChange must expect at least one code",
+      );
+    }),
   );
 });
 

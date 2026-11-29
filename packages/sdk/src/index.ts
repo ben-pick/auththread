@@ -20,6 +20,28 @@ export {
   staticSettingsLayer,
 } from "@auththread/adapter-kit";
 export type {
+  ConfigBaseline,
+  ConfigChange,
+  ConfigChangeCode,
+  ConfigDrift,
+  ConfigDriftFailure,
+  ConfigDriftRun,
+  ConfigSnapshot,
+  ConfigSource,
+  ConfigTarget,
+} from "@auththread/config";
+export {
+  CONFIG_CHANGE_CODES,
+  ConfigSnapshotSchema,
+  ConfigStore,
+  ConfigStoreError,
+  checkConfigDrift,
+  configDigest,
+  diffConfig,
+  memoryConfigStoreLayer,
+  sealConfigSnapshot,
+} from "@auththread/config";
+export type {
   StitcherOptions,
   StitcherService,
   StitcherStats,

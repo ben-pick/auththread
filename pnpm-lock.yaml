@@ -315,6 +315,9 @@ importers:
       '@auththread/auth0':
         specifier: workspace:*
         version: link:../../packages/providers/auth0
+      '@auththread/config':
+        specifier: workspace:*
+        version: link:../../packages/core/config
       '@auththread/oidc':
         specifier: workspace:*
         version: link:../../packages/providers/oidc
@@ -405,6 +408,9 @@ importers:
 
   packages/core/adapter-kit:
     dependencies:
+      '@auththread/config':
+        specifier: workspace:^
+        version: link:../config
       '@auththread/schema':
         specifier: workspace:^
         version: link:../schema
@@ -428,6 +434,25 @@ importers:
         specifier: workspace:^
         version: link:../schema
     devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.5(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(yaml@2.9.1))
+
+  packages/core/config:
+    dependencies:
+      '@auththread/schema':
+        specifier: workspace:^
+        version: link:../schema
+      effect:
+        specifier: 'catalog:'
+        version: 4.1.2
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.1.2(effect@4.1.2)(vitest@5.0.5(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(yaml@2.9.1)))
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -568,6 +593,9 @@ importers:
       '@auththread/adapter-kit':
         specifier: workspace:^
         version: link:../../core/adapter-kit
+      '@auththread/config':
+        specifier: workspace:^
+        version: link:../../core/config
       '@auththread/schema':
         specifier: workspace:^
         version: link:../../core/schema
@@ -593,6 +621,9 @@ importers:
       '@auththread/adapter-kit':
         specifier: workspace:^
         version: link:../../core/adapter-kit
+      '@auththread/config':
+        specifier: workspace:^
+        version: link:../../core/config
       '@auththread/schema':
         specifier: workspace:^
         version: link:../../core/schema
@@ -624,6 +655,9 @@ importers:
       '@auththread/adapter-kit':
         specifier: workspace:^
         version: link:../core/adapter-kit
+      '@auththread/config':
+        specifier: workspace:^
+        version: link:../core/config
       '@auththread/runtime-cloudflare':
         specifier: workspace:^
         version: link:../runtimes/cloudflare
