@@ -34,7 +34,7 @@ enforced-by:
 
 ## Why
 
-Svix, Standard Webhooks and WorkOS sign `id.timestamp.body` with HMAC-SHA256. Any whitespace,
-key order or encoding change during a parse and re-serialise breaks the signature. Carrying
-the raw text in the request keeps verification at the boundary and leaves the parser with one
-job.
+Svix and Standard Webhooks sign `id.timestamp.body` with HMAC-SHA256. WorkOS signs
+`timestamp.body`. Any whitespace, key order or encoding change during a parse and re-serialise
+breaks the signature. Carrying the raw text in the request keeps verification at the boundary
+and leaves the parser with one job.
