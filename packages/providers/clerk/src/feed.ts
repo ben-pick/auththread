@@ -115,7 +115,13 @@ export const verifyClerkWebhook = (
   request: FeedRequest,
   settings: ClerkFeedSettings,
 ): Effect.Effect<boolean, FeedError> =>
-  verifyStandardWebhook(request, settings.feedSecret);
+  Effect.gen(function* () {
+    const decoded = Schema.decodeUnknownOption(ClerkFeedSettingsSchema)(
+      settings,
+    );
+    if (Option.isNone(decoded)) return false;
+    return yield* verifyStandardWebhook(request, decoded.value.feedSecret);
+  });
 
 export function classifyClerkType(type: string): {
   outcome?: Outcome;

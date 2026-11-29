@@ -70,7 +70,11 @@ export const verifyWorkOsWebhook = (
   settings: WorkOsFeedSettings,
 ): Effect.Effect<boolean, FeedError> =>
   Effect.gen(function* () {
-    const secret = settings.feedSecret;
+    const decoded = Schema.decodeUnknownOption(WorkOsFeedSettingsSchema)(
+      settings,
+    );
+    if (Option.isNone(decoded)) return false;
+    const secret = decoded.value.feedSecret;
     if (secret === undefined || secret.length === 0) return false;
 
     const raw = headerOf(request, SIGNATURE_HEADER);

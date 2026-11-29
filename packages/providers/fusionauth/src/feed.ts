@@ -169,7 +169,11 @@ export const verifyFusionAuthWebhook = (
   settings: FusionAuthFeedSettings,
 ): Effect.Effect<boolean, FeedError> =>
   Effect.gen(function* () {
-    const { feedSecret, signingKey } = settings;
+    const decoded = Schema.decodeUnknownOption(FusionAuthFeedSettingsSchema)(
+      settings,
+    );
+    if (Option.isNone(decoded)) return false;
+    const { feedSecret, signingKey } = decoded.value;
 
     if (
       feedSecret !== undefined &&
