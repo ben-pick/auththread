@@ -1,4 +1,7 @@
-import { runProviderConformance } from "@auththread/adapter-kit";
+import {
+  runProviderConformance,
+  sealConfigSnapshot,
+} from "@auththread/adapter-kit";
 import { parseTraceId } from "@auththread/schema";
 import { it } from "@effect/vitest";
 import { Effect } from "effect";
@@ -242,6 +245,47 @@ describe("auth0 adapter", () => {
         pii: ["alice@example.com", "auth0|64f0"],
         exact: [exactEvent],
         hints: [hintEvent],
+        config: sealConfigSnapshot(
+          {
+            provider: "auth0",
+            connections: [
+              {
+                id: "con_saml",
+                name: "SAML",
+                strategy: "samlp",
+                protocol: "saml",
+                domains: ["example.com"],
+                signingCerts: [],
+                claims: {},
+                settings: {},
+              },
+            ],
+            hooks: [{ id: "act_1", name: "Track login", version: "ver_1" }],
+          },
+          1,
+        ),
+        configChange: {
+          after: sealConfigSnapshot(
+            {
+              provider: "auth0",
+              connections: [
+                {
+                  id: "con_saml",
+                  name: "SAML",
+                  strategy: "samlp",
+                  protocol: "saml",
+                  domains: ["example.com"],
+                  signingCerts: [],
+                  claims: {},
+                  settings: {},
+                },
+              ],
+              hooks: [{ id: "act_1", name: "Track login", version: "ver_2" }],
+            },
+            2,
+          ),
+          codes: ["auth.config.hook.version.changed"],
+        },
       });
 
       expect(report.failures).toEqual([]);
