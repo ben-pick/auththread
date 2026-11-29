@@ -1,5 +1,5 @@
 import { runProviderConformance } from "@auththread/adapter-kit";
-import type { ProviderEvent } from "@auththread/schema";
+import { type ProviderEvent, parseTraceId } from "@auththread/schema";
 import { it } from "@effect/vitest";
 import { Effect } from "effect";
 import { describe, expect } from "vitest";
@@ -303,6 +303,15 @@ describe("verifyFusionAuthWebhook", () => {
           {},
         ),
       ).toBe(false);
+      expect(
+        yield* verifyFusionAuthWebhook(
+          {
+            headers: { [FUSIONAUTH_FEED_SECRET_HEADER]: "" },
+            body: "{}",
+          },
+          { feedSecret: "" },
+        ),
+      ).toBe(false);
     }),
   );
 
@@ -518,7 +527,12 @@ describe("fusionauth adapter", () => {
           "203.0.113.7",
           "Mozilla/5.0 (Macintosh)",
         ],
-        exact: [],
+        exact: [
+          {
+            ...hintEvent,
+            traceId: parseTraceId("ab".repeat(16)),
+          },
+        ],
         hints: [hintEvent],
       });
 

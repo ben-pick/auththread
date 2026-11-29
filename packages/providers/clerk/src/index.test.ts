@@ -385,7 +385,11 @@ describe("clerk adapter", () => {
           stale,
         ],
         pii: ["alice@example.com", "user_2session", "user_2signup"],
-        exact: [],
+        exact: [
+          eventOf("login_success", {
+            traceId: parseTraceId("ab".repeat(16)),
+          }),
+        ],
         hints: [eventOf("login_success", { hints: { userHash: "u_9" } })],
         classify: [
           { event: eventOf("login_success"), outcome: "success" },

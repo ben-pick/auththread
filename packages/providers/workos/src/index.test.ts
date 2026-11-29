@@ -516,7 +516,11 @@ describe("workos adapter", () => {
           },
         ],
         pii: ["alice@example.com", "user_workos_1"],
-        exact: [],
+        exact: [
+          hintEvent({
+            traceId: parseTraceId("ab".repeat(16)),
+          }),
+        ],
         hints: [hintFixture],
       });
 

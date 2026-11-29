@@ -170,11 +170,15 @@ export const verifyFusionAuthWebhook = (
 ): Effect.Effect<boolean, FeedError> =>
   Effect.gen(function* () {
     const { feedSecret, signingKey } = settings;
-    if (feedSecret === undefined && signingKey === undefined) return false;
 
-    if (feedSecret !== undefined && verifyFeedSecret(request, feedSecret))
+    if (
+      feedSecret !== undefined &&
+      feedSecret.trim().length > 0 &&
+      verifyFeedSecret(request, feedSecret)
+    )
       return true;
-    if (signingKey === undefined) return false;
+    if (signingKey === undefined || signingKey.trim().length === 0)
+      return false;
 
     return yield* verifySigningKey(request, signingKey);
   });
