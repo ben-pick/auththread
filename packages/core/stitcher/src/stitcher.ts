@@ -275,16 +275,17 @@ const readBody = (request: Request): Effect.Effect<string, BadRequest> =>
     return new TextDecoder().decode(merged);
   });
 
+const parseJsonText = (text: string): Effect.Effect<unknown, BadRequest> =>
+  Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))(text).pipe(
+    Effect.mapError(
+      () => new BadRequest({ message: "body is not valid JSON" }),
+    ),
+  );
+
 const readJson = (request: Request): Effect.Effect<unknown, BadRequest> =>
   Effect.gen(function* () {
     const text = yield* readBody(request);
-    return yield* Schema.decodeUnknownEffect(
-      Schema.fromJsonString(Schema.Unknown),
-    )(text).pipe(
-      Effect.mapError(
-        () => new BadRequest({ message: "body is not valid JSON" }),
-      ),
-    );
+    return yield* parseJsonText(text);
   });
 
 const reportError = (
@@ -892,8 +893,9 @@ const makeStitcher = (
           request.headers.forEach((value, name) => {
             headers[name] = value;
           });
+          const raw = yield* readBody(request);
           const verified = yield* feed.verify(
-            { headers },
+            { headers, body: raw },
             tenant.providerSettings,
           );
           if (!verified) {
@@ -909,7 +911,7 @@ const makeStitcher = (
             });
           }
 
-          const body = yield* readJson(request);
+          const body = yield* parseJsonText(raw);
           const events = yield* feed.parse(body, {
             hashUser: (value) => hashUser(value, tenant.salt),
           });

@@ -42,7 +42,10 @@ const adapter: ProviderAdapter<FeedSettings> = {
     {
       path: "/feed",
       verify: (request, settings) =>
-        Effect.succeed(request.headers["x-feed-secret"] === settings.secret),
+        Effect.succeed(
+          request.headers["x-feed-secret"] === settings.secret &&
+            request.body.includes('"logs"'),
+        ),
       parse: (body, context) =>
         Effect.sync(() => {
           const logs =
