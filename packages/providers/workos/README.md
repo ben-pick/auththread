@@ -15,7 +15,9 @@ pnpm add @auththread/workos
   state round trip. AuthKit is a hosted redirect flow, so `authorizeParams`
   returns no provider-specific parameters.
 - **Event feed level.** Signed WorkOS webhooks are verified and normalised into
-  neutral provider events.
+  neutral provider events. WorkOS emits an authentication success per step, even when MFA is
+  still pending, so those steps are recorded as provider events. `session.created` is the
+  final login success.
 
 ## Usage
 
