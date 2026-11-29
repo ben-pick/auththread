@@ -11,6 +11,7 @@
   "dependencies": {
     "@auththread/adapter-kit": "workspace:*",
     "@auththread/auth0": "workspace:*",
+    "@auththread/config": "workspace:*",
     "@auththread/oidc": "workspace:*",
     "@auththread/otlp": "workspace:*",
     "@auththread/runtime-cloudflare": "workspace:*",

@@ -83,6 +83,7 @@ export const createFileSettings = (
     );
     return {
       getTenant: (apiKeyHash) => Effect.succeed(byHash.get(apiKeyHash) ?? null),
+      list: () => Effect.succeed(tenants),
     };
   });
 

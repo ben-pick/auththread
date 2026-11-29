@@ -13,9 +13,19 @@ import {
   Auth0FeedSettingsSchema,
   auth0Adapter,
 } from "@auththread/auth0";
+import {
+  type ConfigDrift,
+  type ConfigDriftFailure,
+  type ConfigSource,
+  ConfigStore,
+  type ConfigTarget,
+  checkConfigDrift,
+} from "@auththread/config";
 import { oidcAdapter } from "@auththread/oidc";
 import { createOtlpExporter } from "@auththread/otlp";
 import {
+  createConfigDurableObject,
+  createDurableObjectConfigClient,
   createJourneyDurableObject,
   createKeyDirectory,
   type JourneyDurableObjectInstance,
@@ -127,6 +137,10 @@ export class JourneyDurableObject extends DurableObject<Env> {
   }
 }
 
+const ConfigObject = createConfigDurableObject();
+
+export class ConfigDurableObject extends ConfigObject {}
+
 const CORS: Record<string, string> = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "POST, OPTIONS",
@@ -159,6 +173,39 @@ const directoryFor = (
     cached = { sourceHash, directory };
     return directory;
   });
+
+const driftSources: readonly ConfigSource<unknown>[] = [
+  oidcAdapter,
+  auth0Adapter,
+];
+
+const onConfigDrift = (drift: ConfigDrift): Effect.Effect<void> =>
+  Effect.logInfo(
+    JSON.stringify({
+      message: "auththread config drift",
+      tenant: drift.tenant,
+      provider: drift.provider,
+      changes: drift.changes.map((change) => ({
+        code: change.code,
+        target: change.target,
+        ...(change.field === undefined ? {} : { field: change.field }),
+      })),
+    }),
+  );
+
+const onConfigDriftError = (failure: ConfigDriftFailure): Effect.Effect<void> =>
+  Effect.logError(
+    JSON.stringify({
+      message: "auththread config drift failed",
+      tenant: failure.tenant,
+      provider: failure.provider,
+      operation: failure.operation,
+      error:
+        failure.error instanceof Error
+          ? failure.error.message
+          : String(failure.error),
+    }),
+  );
 
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
@@ -200,6 +247,54 @@ export default {
             ),
           ),
         );
+      }),
+    );
+  },
+
+  scheduled(
+    _controller: ScheduledController,
+    env: Env,
+    ctx: ExecutionContext,
+  ): void {
+    const decoded = configFor(env.AUTHTHREAD_TENANTS);
+    if (decoded._tag === "Failure") {
+      ctx.waitUntil(
+        Effect.runPromise(
+          Effect.logError(
+            JSON.stringify({
+              message: "invalid AUTHTHREAD_TENANTS",
+              error: decoded.failure.message,
+            }),
+          ),
+        ),
+      );
+      return;
+    }
+
+    const targets: readonly ConfigTarget<unknown>[] =
+      decoded.success.tenants.map((tenant) => ({
+        tenant: tenant.tenant,
+        provider: tenant.provider,
+        settings: tenant.providerSettings ?? {},
+      }));
+
+    const run = checkConfigDrift({
+      targets,
+      sources: driftSources,
+      concurrency: 1,
+      onDrift: onConfigDrift,
+      onError: onConfigDriftError,
+    }).pipe(
+      Effect.provide(
+        Layer.succeed(ConfigStore, createDurableObjectConfigClient(env.CONFIG)),
+      ),
+    );
+
+    // One object per tenant. A large tenant list needs a Queue or Workflow
+    // because a scheduled invocation has a wall-clock limit.
+    ctx.waitUntil(
+      Effect.runPromise(run).catch((error) => {
+        console.error("auththread config drift job failed", error);
       }),
     );
   },

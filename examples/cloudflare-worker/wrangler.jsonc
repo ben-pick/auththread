@@ -4,11 +4,18 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-26",
   "durable_objects": {
-    "bindings": [{ "name": "JOURNEY", "class_name": "JourneyDurableObject" }]
+    "bindings": [
+      { "name": "JOURNEY", "class_name": "JourneyDurableObject" },
+      { "name": "CONFIG", "class_name": "ConfigDurableObject" }
+    ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["JourneyDurableObject"] }
+    { "tag": "v1", "new_sqlite_classes": ["JourneyDurableObject"] },
+    { "tag": "v2", "new_sqlite_classes": ["ConfigDurableObject"] }
   ],
+  "triggers": {
+    "crons": ["*/15 * * * *"]
+  },
   "secrets": {
     "required": ["AUTHTHREAD_TENANTS"]
   },

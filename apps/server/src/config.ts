@@ -35,6 +35,10 @@ export interface ServerConfig {
   readonly correlationWindowMs?: number;
   readonly ttlMs?: number;
   readonly sampling: SamplingPolicy;
+  readonly drift?: {
+    readonly intervalMs: number;
+    readonly timeoutMs: number;
+  };
   readonly otlp?: OtlpConfig;
   readonly webhook?: WebhookConfig;
   readonly s3?: S3Config;
@@ -150,6 +154,44 @@ export const loadServerConfig: Effect.Effect<ServerConfig, ServerConfigError> =
       Number.MAX_SAFE_INTEGER,
     );
 
+    const driftEnabled = (yield* optionalBoolean("AUTHTHREAD_DRIFT")) ?? false;
+    const dbPath = yield* optionalString("AUTHTHREAD_DB");
+    const driftIntervalRaw = yield* optionalNumber(
+      "AUTHTHREAD_DRIFT_INTERVAL_MS",
+    );
+    const driftTimeoutRaw = yield* optionalNumber(
+      "AUTHTHREAD_DRIFT_TIMEOUT_MS",
+    );
+    const driftIntervalMs =
+      integer(
+        "AUTHTHREAD_DRIFT_INTERVAL_MS",
+        driftIntervalRaw,
+        issues,
+        60_000,
+        Number.MAX_SAFE_INTEGER,
+      ) ?? 900_000;
+    const driftTimeoutMs =
+      integer(
+        "AUTHTHREAD_DRIFT_TIMEOUT_MS",
+        driftTimeoutRaw,
+        issues,
+        1_000,
+        Number.MAX_SAFE_INTEGER,
+      ) ?? 15_000;
+    if (!driftEnabled && driftIntervalRaw !== undefined) {
+      issues.push(
+        "AUTHTHREAD_DRIFT_INTERVAL_MS requires AUTHTHREAD_DRIFT=true",
+      );
+    }
+    if (!driftEnabled && driftTimeoutRaw !== undefined) {
+      issues.push("AUTHTHREAD_DRIFT_TIMEOUT_MS requires AUTHTHREAD_DRIFT=true");
+    }
+    if (driftEnabled && dbPath === undefined) {
+      issues.push(
+        "AUTHTHREAD_DRIFT needs AUTHTHREAD_DB for the append-only config ledger",
+      );
+    }
+
     const sampleSuccess =
       (yield* optionalNumber("AUTHTHREAD_SAMPLE_SUCCESS")) ??
       DEFAULT_SAMPLING.successRate;
@@ -255,7 +297,6 @@ export const loadServerConfig: Effect.Effect<ServerConfig, ServerConfigError> =
       return yield* Effect.fail(new ServerConfigError(issues));
     }
 
-    const dbPath = yield* optionalString("AUTHTHREAD_DB");
     const storage: ServerStorage =
       dbPath === undefined
         ? { type: "memory" }
@@ -268,6 +309,9 @@ export const loadServerConfig: Effect.Effect<ServerConfig, ServerConfigError> =
       ...(correlationWindowMs === undefined ? {} : { correlationWindowMs }),
       ...(ttlMs === undefined ? {} : { ttlMs }),
       sampling,
+      ...(driftEnabled
+        ? { drift: { intervalMs: driftIntervalMs, timeoutMs: driftTimeoutMs } }
+        : {}),
       ...(otlp === undefined ? {} : { otlp }),
       ...(webhook === undefined
         ? {}

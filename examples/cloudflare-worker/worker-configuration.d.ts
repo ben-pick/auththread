@@ -3,11 +3,12 @@
 interface __BaseEnv_Env {
   AUTHTHREAD_TENANTS: string;
   JOURNEY: DurableObjectNamespace<import("./src/index").JourneyDurableObject>;
+  CONFIG: DurableObjectNamespace<import("./src/index").ConfigDurableObject>;
 }
 declare namespace Cloudflare {
   interface GlobalProps {
     mainModule: typeof import("./src/index");
-    durableNamespaces: "JourneyDurableObject";
+    durableNamespaces: "JourneyDurableObject" | "ConfigDurableObject";
   }
   interface Env extends __BaseEnv_Env {}
 }

@@ -43,6 +43,14 @@ assert(
   "the Worker template must bind the Durable Object class",
 );
 assert(
+  wrangler.includes('"CONFIG"') && wrangler.includes('"ConfigDurableObject"'),
+  "the Worker template must bind the config Durable Object",
+);
+assert(
+  wrangler.includes('"triggers"') && wrangler.includes('"crons"'),
+  "the Worker template must declare a cron trigger",
+);
+assert(
   !(wrangler.includes('"exports"') && wrangler.includes('"migrations"')),
   "wrangler.jsonc must not declare both exports and migrations",
 );
@@ -51,6 +59,11 @@ const workerSource = read("templates/cloudflare-worker/src/index.ts");
 assert(
   workerSource.includes("createJourneyDurableObject"),
   "the Worker template must use the SDK Cloudflare runtime",
+);
+assert(
+  workerSource.includes("checkConfigDrift") &&
+    workerSource.includes("ConfigDurableObject"),
+  "the Worker template must run config drift from the cron handler",
 );
 
 const compose = read("examples/local-compose/compose.yaml");
@@ -75,6 +88,7 @@ try {
   const packageDirs = [
     "packages/core/schema",
     "packages/core/otlp",
+    "packages/core/config",
     "packages/core/adapter-kit",
     "packages/core/stitcher",
     "packages/sdk",
