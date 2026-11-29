@@ -91,8 +91,12 @@ file is provided but has not been run in CI yet.
 | --- | --- | --- | --- |
 | Generic OIDC | L1 | **shipped** | Any OIDC or OAuth 2.0 provider |
 | Auth0 | L1 to L5 | **shipped** | Browser params, Log Streams, Actions, page snippet, config fetch |
+| Clerk | L1, L2 | **shipped** | Svix webhooks for sessions and users |
+| WorkOS | L1, L2 | **shipped** | AuthKit webhooks with per-method outcomes and error codes |
+| FusionAuth | L1, L2 | **shipped** | Login webhooks, shared header or HS256 JWT |
 | Keycloak deep | L2, L4 | planned | Admin API events and login theme |
-| Cognito, Okta, Supabase, Clerk, WorkOS, Firebase | L1, plus native hooks where available | community | Conformance defines done |
+| Okta, Entra ID, Cognito | L1, plus pull feeds | planned | Needs a pull source contract |
+| Supabase, Stytch, Firebase | L1, plus native hooks where available | community | Conformance defines done |
 
 ### Runtimes
 
@@ -197,7 +201,7 @@ the stitcher agree without a round trip.
 
 ## Packages
 
-All 15 public packages are published to npm together on one fixed version train. The badge
+All 18 public packages are published to npm together on one fixed version train. The badge
 shows the current published version; the source link points at its workspace directory.
 Release notes are in [GitHub Releases](https://github.com/ben-pick/auththread/releases).
 
@@ -218,6 +222,9 @@ pnpm add @auththread/browser @auththread/auth0
 | [`@auththread/oidc`](https://www.npmjs.com/package/@auththread/oidc) | [![npm](https://img.shields.io/npm/v/%40auththread%2Foidc?style=flat-square)](https://www.npmjs.com/package/@auththread/oidc) | [`packages/providers/oidc`](packages/providers/oidc) | Generic OIDC adapter; browser helper at `/browser` |
 | [`@auththread/auth0`](https://www.npmjs.com/package/@auththread/auth0) | [![npm](https://img.shields.io/npm/v/%40auththread%2Fauth0?style=flat-square)](https://www.npmjs.com/package/@auththread/auth0) | [`packages/providers/auth0`](packages/providers/auth0) | Adapter; browser helper at `/browser`, Action wrapper, page snippet |
 | [`@auththread/auth0-actions`](https://www.npmjs.com/package/@auththread/auth0-actions) | [![npm](https://img.shields.io/npm/v/%40auththread%2Fauth0-actions?style=flat-square)](https://www.npmjs.com/package/@auththread/auth0-actions) | [`packages/providers/auth0-actions`](packages/providers/auth0-actions) | Dependency-free CommonJS wrapper for Auth0 Actions |
+| [`@auththread/clerk`](https://www.npmjs.com/package/@auththread/clerk) | [![npm](https://img.shields.io/npm/v/%40auththread%2Fclerk?style=flat-square)](https://www.npmjs.com/package/@auththread/clerk) | [`packages/providers/clerk`](packages/providers/clerk) | Clerk adapter; Svix webhooks and browser helper at `/browser` |
+| [`@auththread/workos`](https://www.npmjs.com/package/@auththread/workos) | [![npm](https://img.shields.io/npm/v/%40auththread%2Fworkos?style=flat-square)](https://www.npmjs.com/package/@auththread/workos) | [`packages/providers/workos`](packages/providers/workos) | WorkOS adapter; AuthKit webhooks and browser helper at `/browser` |
+| [`@auththread/fusionauth`](https://www.npmjs.com/package/@auththread/fusionauth) | [![npm](https://img.shields.io/npm/v/%40auththread%2Ffusionauth?style=flat-square)](https://www.npmjs.com/package/@auththread/fusionauth) | [`packages/providers/fusionauth`](packages/providers/fusionauth) | FusionAuth adapter; login webhooks and browser helper at `/browser` |
 | [`@auththread/runtime-node`](https://www.npmjs.com/package/@auththread/runtime-node) | [![npm](https://img.shields.io/npm/v/%40auththread%2Fruntime-node?style=flat-square)](https://www.npmjs.com/package/@auththread/runtime-node) | [`packages/runtimes/node`](packages/runtimes/node) | Node server layer, poll scheduler, file settings, SQLite buffer |
 | [`@auththread/runtime-cloudflare`](https://www.npmjs.com/package/@auththread/runtime-cloudflare) | [![npm](https://img.shields.io/npm/v/%40auththread%2Fruntime-cloudflare?style=flat-square)](https://www.npmjs.com/package/@auththread/runtime-cloudflare) | [`packages/runtimes/cloudflare`](packages/runtimes/cloudflare) | Durable Object buffer, alarms, key directory |
 | [`@auththread/sink-otlp`](https://www.npmjs.com/package/@auththread/sink-otlp) | [![npm](https://img.shields.io/npm/v/%40auththread%2Fsink-otlp?style=flat-square)](https://www.npmjs.com/package/@auththread/sink-otlp) | [`packages/sinks/otlp`](packages/sinks/otlp) | Spans to any OTLP backend |

@@ -74,6 +74,33 @@ const packages: readonly PublicPackage[] = [
     ],
   },
   {
+    directory: "packages/providers/clerk",
+    required: [
+      "dist/index.js",
+      "dist/index.d.ts",
+      "dist/browser.js",
+      "dist/browser.d.ts",
+    ],
+  },
+  {
+    directory: "packages/providers/workos",
+    required: [
+      "dist/index.js",
+      "dist/index.d.ts",
+      "dist/browser.js",
+      "dist/browser.d.ts",
+    ],
+  },
+  {
+    directory: "packages/providers/fusionauth",
+    required: [
+      "dist/index.js",
+      "dist/index.d.ts",
+      "dist/browser.js",
+      "dist/browser.d.ts",
+    ],
+  },
+  {
     directory: "packages/runtimes/node",
     required: ["dist/index.js", "dist/index.d.ts"],
   },

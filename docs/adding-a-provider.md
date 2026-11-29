@@ -34,8 +34,10 @@ neutral types, and hash every identifier with `context.hashUser`. Never keep a r
 user id or token.
 
 `feed.verify` returns an `Effect<boolean, FeedError>` and must fail closed when its secret is
-missing. Export the Effect adapter at the package root and any browser helper from a
-`/browser` entry point, so the page bundle never imports Effect.
+missing. The request carries the raw `body`, which matters when the provider signs the exact
+bytes, as Svix and WorkOS do. Verify before parsing, and never re-serialise the payload first.
+Export the Effect adapter at the package root and any browser helper from a `/browser` entry
+point, so the page bundle never imports Effect.
 
 ## 4. Join and classify
 
