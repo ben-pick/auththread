@@ -124,4 +124,25 @@ describe("configDriftJobLayer", () => {
       expect(yield* Ref.get(calls)).toBe(afterClose);
     }),
   );
+
+  it.live("does not block layer construction on a slow first run", () =>
+    Effect.gen(function* () {
+      const job = configDriftJobLayer({
+        providers: [{ id: "auth0", fetchConfig: () => Effect.never }],
+        intervalMs: 60_000,
+        timeoutMs: 60_000,
+        runOnStart: true,
+        onError: () => Effect.void,
+      }).pipe(Layer.provide(resources));
+
+      const built = yield* Effect.scoped(
+        Layer.build(job).pipe(
+          Effect.timeout(Duration.millis(200)),
+          Effect.as(true),
+          Effect.catchCause(() => Effect.succeed(false)),
+        ),
+      );
+      expect(built).toBe(true);
+    }),
+  );
 });

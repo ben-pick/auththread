@@ -18,6 +18,8 @@ Grafana is at http://localhost:3000.
 `auththread-data` volume, so in-flight journeys survive a restart. The same
 database holds the append-only config ledger: the compose stack enables config
 drift every 15 minutes (`AUTHTHREAD_DRIFT`, `AUTHTHREAD_DRIFT_INTERVAL_MS`).
+The demo tenant is OIDC, so the job starts and skips it. Add an Auth0 tenant
+with `domain` and `managementToken` to exercise a real drift check.
 For production, run the image directly and point `OTLP_ENDPOINT` at your own
 collector; do not treat this compose file as a supported deployment matrix.
 

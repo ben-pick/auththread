@@ -63,7 +63,7 @@ export interface ProviderAdapter<Settings = unknown> {
   classify(event: ProviderEvent): { outcome?: Outcome; errorCode?: string };
   /** L4: map a hosted-page screen onto the neutral stage/method model. */
   classifyUiScreen?(screen: UiScreenInput): UiScreenClassification;
-  /** L5: fetch hook versions for change tracking. */
+  /** L5: fetch connection and hook configuration for change tracking. */
   fetchConfig?(
     settings: Settings,
   ): Effect.Effect<ConfigSnapshot, ProviderError>;

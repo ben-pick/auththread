@@ -35,6 +35,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
 
 const ActionTriggerSchema = Schema.Struct({
   id: Schema.String,
+  version: Schema.optionalKey(Schema.String),
 });
 
 const ActionSchema = Schema.Struct({
@@ -382,7 +383,12 @@ const hooksOf = (
 ): HookConfig[] =>
   actions.flatMap((action) => {
     if (action.id === undefined) return [];
-    const triggers = action.supported_triggers?.map((trigger) => trigger.id);
+    // A trigger version change is a real drift signal, so keep it in the value.
+    const triggers = action.supported_triggers?.map((trigger) =>
+      trigger.version === undefined
+        ? trigger.id
+        : `${trigger.id}@${trigger.version}`,
+    );
     const parsedUpdatedAt =
       action.updated_at === undefined
         ? undefined

@@ -35,7 +35,7 @@ actionlint and the agent file checks. The suite is green and `pnpm boundaries` i
   informational and the budget gate stays in `pnpm check`. BundleMon was not adopted; see
   [ADR-0011](decisions/0011-bundle-size-pr-report.md).
 - **Config drift.** `@auththread/config` tests the deterministic digest, the versioned
-  change set, the append-only memory store and the runner's baseline, drift, failure and
+  change set, the append/latest memory store and the runner's baseline, drift, failure and
   at-least-once behaviour. SQLite and Durable Object stores test append/latest, restart
   persistence and corrupt-payload failures. The Auth0 adapter tests checkpoint and page
   pagination, the settings allowlist, certificate fingerprints and a missing

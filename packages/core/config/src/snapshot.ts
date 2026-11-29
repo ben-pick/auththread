@@ -162,4 +162,6 @@ export const sealConfigSnapshot = (
  * such as `decryptionKey`.
  */
 export const isSecretSettingKey = (key: string): boolean =>
-  /secret|private_?key|password|api_?key|credential/i.test(key);
+  /secret|private_?key|password|api_?key|credential|decryption|signing_?key/i.test(
+    key,
+  );

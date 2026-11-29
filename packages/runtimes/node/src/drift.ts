@@ -101,12 +101,14 @@ export const configDriftJobLayer = (
         Effect.catchCause(reportJobFailure),
       );
 
-      if (options.runOnStart !== false) yield* execute;
-
-      yield* Effect.forever(
-        Effect.andThen(
-          Effect.sleep(Duration.millis(options.intervalMs)),
-          execute,
+      // Fork the first run too. A slow provider must not delay the HTTP server.
+      yield* Effect.andThen(
+        options.runOnStart === false ? Effect.void : execute,
+        Effect.forever(
+          Effect.andThen(
+            Effect.sleep(Duration.millis(options.intervalMs)),
+            execute,
+          ),
         ),
       ).pipe(Effect.forkScoped);
     }),

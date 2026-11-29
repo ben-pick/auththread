@@ -50,7 +50,10 @@ const action = {
   name: "Track login",
   status: "enabled",
   runtime: "node22",
-  supported_triggers: [{ id: "post-login" }, { id: "credentials-exchange" }],
+  supported_triggers: [
+    { id: "post-login", version: "v2" },
+    { id: "credentials-exchange", version: "v1" },
+  ],
   version_id: "ver_1",
   updated_at: "2026-11-01T10:00:00.000Z",
 };
@@ -156,7 +159,7 @@ describe("auth0 fetchConfig", () => {
           version: "ver_1",
           status: "enabled",
           runtime: "node22",
-          triggers: ["credentials-exchange", "post-login"],
+          triggers: ["credentials-exchange@v1", "post-login@v2"],
           updatedAt: Date.parse("2026-11-01T10:00:00.000Z"),
         },
       ]);
