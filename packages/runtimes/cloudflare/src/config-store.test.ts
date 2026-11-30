@@ -12,6 +12,11 @@ import type { DurableObjectStorageLike } from "./storage.ts";
 
 class FakeStorage implements DurableObjectStorageLike {
   readonly map = new Map<string, unknown>();
+  readonly listOptions: Array<{
+    prefix?: string;
+    reverse?: boolean;
+    limit?: number;
+  }> = [];
 
   async get<T>(key: string): Promise<T | undefined> {
     return this.map.get(key) as T | undefined;
@@ -22,13 +27,17 @@ class FakeStorage implements DurableObjectStorageLike {
   async delete(key: string): Promise<boolean> {
     return this.map.delete(key);
   }
-  async list<T>(options: { prefix?: string } = {}): Promise<Map<string, T>> {
+  async list<T>(
+    options: { prefix?: string; reverse?: boolean; limit?: number } = {},
+  ): Promise<Map<string, T>> {
+    this.listOptions.push(options);
     const prefix = options.prefix ?? "";
-    return new Map(
-      [...this.map.entries()].filter(([key]) =>
-        key.startsWith(prefix),
-      ) as Array<[string, T]>,
-    );
+    let entries = [...this.map.entries()]
+      .filter(([key]) => key.startsWith(prefix))
+      .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
+    if (options.reverse === true) entries = entries.reverse();
+    if (options.limit !== undefined) entries = entries.slice(0, options.limit);
+    return new Map(entries as Array<[string, T]>);
   }
   async getAlarm(): Promise<number | null> {
     return null;
@@ -86,6 +95,9 @@ describe("durable object config store", () => {
       );
       expect(keys).toHaveLength(2);
       expect(keys.sort()[1]).toBe("config:auth0:00000000000000000002");
+      expect(storage.listOptions.every((options) => options.limit === 1)).toBe(
+        true,
+      );
     }),
   );
 

@@ -82,6 +82,20 @@ describe("snapshot", () => {
     expect(reordered.hash).not.toBe(left.hash);
   });
 
+  it("includes a __proto__ claim in the digest", () => {
+    const before = snap([
+      connection({
+        claims: Object.fromEntries([["__proto__", ["old"]]]),
+      }),
+    ]);
+    const after = snap([
+      connection({
+        claims: Object.fromEntries([["__proto__", ["new"]]]),
+      }),
+    ]);
+    expect(before.hash).not.toBe(after.hash);
+  });
+
   it("includes the snapshot version in the digest", () => {
     expect(
       configDigest({
@@ -173,6 +187,28 @@ describe("diffConfig", () => {
         (change) => change.code === "auth.config.connection.enabled.changed",
       ),
     ).toMatchObject({ before: null, after: false });
+  });
+
+  it("does not read inherited claim or setting properties", () => {
+    const before = snap([
+      connection({
+        claims: Object.fromEntries([["toString", "before"]]),
+        settings: Object.fromEntries([["constructor", "before"]]),
+      }),
+    ]);
+    const after = snap([connection({ claims: {}, settings: {} })]);
+    const changes = diffConfig(before, after);
+
+    expect(
+      changes.find(
+        (change) => change.code === "auth.config.connection.claim.changed",
+      ),
+    ).toMatchObject({ field: "toString", before: "before", after: null });
+    expect(
+      changes.find(
+        (change) => change.code === "auth.config.connection.setting.changed",
+      ),
+    ).toMatchObject({ field: "constructor", before: "before", after: null });
   });
 
   it("keys hooks by id and reports the hook fields", () => {
@@ -436,6 +472,26 @@ describe("checkConfigDrift", () => {
       expect(run.failed).toBe(1);
       expect(run.drifted).toBe(0);
     }).pipe(Effect.provide(memoryConfigStoreLayer)),
+  );
+
+  it.live("bounds a store that never returns", () =>
+    Effect.gen(function* () {
+      const store = Layer.succeed(
+        ConfigStore,
+        ConfigStore.of({
+          latest: () => Effect.never,
+          append: () => Effect.void,
+        }),
+      );
+      const run = yield* checkConfigDrift({
+        targets: [target],
+        sources: [source(snap())],
+        timeoutMs: 20,
+        onDrift: () => Effect.void,
+        onError: () => Effect.void,
+      }).pipe(Effect.provide(store));
+      expect(run.failed).toBe(1);
+    }),
   );
 
   it.effect("turns a synchronous store throw into a per-target failure", () =>

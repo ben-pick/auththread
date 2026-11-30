@@ -91,14 +91,17 @@ const uniqueSorted = (values: readonly string[]): string[] =>
 
 const sortedRecord = <Value>(
   values: Readonly<Record<string, Value>>,
-): Record<string, Value> => {
-  const output: Record<string, Value> = {};
-  for (const key of Object.keys(values).sort(compareStrings)) {
-    const value = values[key];
-    if (value !== undefined) output[key] = value;
-  }
-  return output;
-};
+): Record<string, Value> =>
+  // Object.fromEntries defines own data properties, so a `__proto__` key is
+  // hashed instead of changing the output record's prototype.
+  Object.fromEntries(
+    Object.keys(values)
+      .sort(compareStrings)
+      .flatMap((key) => {
+        const value = values[key];
+        return value === undefined ? [] : [[key, value] as const];
+      }),
+  );
 
 const digestConnection = (connection: ConnectionConfig) => ({
   id: connection.id,

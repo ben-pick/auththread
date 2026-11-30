@@ -41,16 +41,22 @@ const decodeSnapshot = (
 export const createDurableObjectConfigStore = (
   storage: DurableObjectStorageLike,
 ): ConfigStoreService => {
-  const entries = (provider: string) =>
+  // Only the newest key is needed, so the ledger never loads its history.
+  const latestEntries = (provider: string) =>
     Effect.tryPromise({
-      try: () => storage.list<string>({ prefix: keyPrefix(provider) }),
+      try: () =>
+        storage.list<string>({
+          prefix: keyPrefix(provider),
+          reverse: true,
+          limit: 1,
+        }),
       catch: (cause) => failure("list", cause),
     });
 
   return {
     latest: (_tenant, provider) =>
       Effect.gen(function* () {
-        const found = yield* entries(provider);
+        const found = yield* latestEntries(provider);
         let latestKey: string | undefined;
         for (const key of found.keys()) {
           if (latestKey === undefined || key > latestKey) latestKey = key;
@@ -62,7 +68,7 @@ export const createDurableObjectConfigStore = (
       }),
     append: (_tenant, provider, snapshot) =>
       Effect.gen(function* () {
-        const found = yield* entries(provider);
+        const found = yield* latestEntries(provider);
         let sequence = 0;
         for (const key of found.keys()) {
           const value = Number(key.slice(keyPrefix(provider).length));

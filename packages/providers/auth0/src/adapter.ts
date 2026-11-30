@@ -39,7 +39,7 @@ const ActionTriggerSchema = Schema.Struct({
 });
 
 const ActionSchema = Schema.Struct({
-  id: Schema.optionalKey(Schema.String.check(Schema.isMinLength(1))),
+  id: Schema.String.check(Schema.isMinLength(1)),
   name: Schema.optionalKey(Schema.String),
   status: Schema.optionalKey(Schema.String),
   runtime: Schema.optionalKey(Schema.String),
@@ -49,7 +49,8 @@ const ActionSchema = Schema.Struct({
 });
 
 const ActionsResponseSchema = Schema.Struct({
-  actions: Schema.optionalKey(Schema.Array(ActionSchema)),
+  // Required: an empty 200 body must fail, not report every hook as removed.
+  actions: Schema.Array(ActionSchema),
 });
 
 const ConnectionSchema = Schema.Struct({
@@ -260,10 +261,14 @@ const getJson = (
 ): Effect.Effect<unknown, ProviderError> =>
   Effect.gen(function* () {
     const response = yield* Effect.tryPromise({
-      try: () =>
+      try: (signal) =>
         globalThis.fetch(url, {
           headers: { authorization: `Bearer ${token}` },
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          // Abort on the effect's scope or timeout, or after 15s on this call.
+          signal: AbortSignal.any([
+            signal,
+            AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          ]),
         }),
       catch: (cause) =>
         new ProviderError({
@@ -367,7 +372,7 @@ const fetchActions = (
         body,
         "actions",
       );
-      const actions = decoded.actions ?? [];
+      const actions = decoded.actions;
       all.push(...actions);
       if (actions.length < PAGE_SIZE) return all;
     }
@@ -382,8 +387,7 @@ const fetchActions = (
 const hooksOf = (
   actions: readonly (typeof ActionSchema.Type)[],
 ): HookConfig[] =>
-  actions.flatMap((action) => {
-    if (action.id === undefined) return [];
+  actions.map((action) => {
     // A trigger version change is a real drift signal, so keep it in the value.
     const triggers = action.supported_triggers?.map((trigger) =>
       trigger.version === undefined
@@ -398,19 +402,17 @@ const hooksOf = (
       parsedUpdatedAt !== undefined && Number.isFinite(parsedUpdatedAt)
         ? parsedUpdatedAt
         : undefined;
-    return [
-      {
-        id: action.id,
-        name: action.name ?? action.id,
-        version: action.version_id ?? "unknown",
-        ...(action.status === undefined ? {} : { status: action.status }),
-        ...(action.runtime === undefined ? {} : { runtime: action.runtime }),
-        ...(triggers === undefined
-          ? {}
-          : { triggers: triggers.sort(compareStrings) }),
-        ...(updatedAt === undefined ? {} : { updatedAt }),
-      },
-    ];
+    return {
+      id: action.id,
+      name: action.name ?? action.id,
+      version: action.version_id ?? "unknown",
+      ...(action.status === undefined ? {} : { status: action.status }),
+      ...(action.runtime === undefined ? {} : { runtime: action.runtime }),
+      ...(triggers === undefined
+        ? {}
+        : { triggers: triggers.sort(compareStrings) }),
+      ...(updatedAt === undefined ? {} : { updatedAt }),
+    };
   });
 
 const fetchConfig = (

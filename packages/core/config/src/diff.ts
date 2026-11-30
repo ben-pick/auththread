@@ -69,6 +69,12 @@ const optional = (
   value: string | number | boolean | undefined,
 ): ConfigChangeValue => (value === undefined ? null : value);
 
+/** Read only an own property. A missing `toString` must be absent, not inherited. */
+const ownValue = <Value>(
+  record: Readonly<Record<string, Value>>,
+  key: string,
+): Value | undefined => (Object.hasOwn(record, key) ? record[key] : undefined);
+
 const sameValue = (
   left: ConfigChangeValue,
   right: ConfigChangeValue,
@@ -180,8 +186,8 @@ export const diffConfig = (
       ...Object.keys(next.claims),
     ]);
     for (const key of claimKeys) {
-      const left = previous.claims[key];
-      const right = next.claims[key];
+      const left = ownValue(previous.claims, key);
+      const right = ownValue(next.claims, key);
       const normalisedLeft: ConfigChangeValue =
         left === undefined ? null : left;
       const normalisedRight: ConfigChangeValue =
@@ -200,8 +206,8 @@ export const diffConfig = (
       ...Object.keys(next.settings),
     ]);
     for (const key of settingKeys) {
-      const left = previous.settings[key];
-      const right = next.settings[key];
+      const left = ownValue(previous.settings, key);
+      const right = ownValue(next.settings, key);
       if (left !== right) {
         push("auth.config.connection.setting.changed", target, {
           field: key,

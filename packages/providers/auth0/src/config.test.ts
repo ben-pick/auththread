@@ -232,6 +232,40 @@ describe("auth0 fetchConfig", () => {
     }),
   );
 
+  it.effect("fails an empty Actions body instead of removing every hook", () =>
+    Effect.gen(function* () {
+      const error = yield* withFetch(
+        (url) =>
+          url.pathname === "/api/v2/connections" ? { connections: [] } : {},
+        auth0Adapter
+          .fetchConfig?.({
+            domain: "acme.auth0.com",
+            managementToken: "token",
+          })
+          .pipe(Effect.flip) ?? Effect.die("missing fetchConfig"),
+      );
+      expect(error.message).toContain("invalid auth0 actions response");
+    }),
+  );
+
+  it.effect("fails an Action without an id", () =>
+    Effect.gen(function* () {
+      const error = yield* withFetch(
+        (url) =>
+          url.pathname === "/api/v2/connections"
+            ? { connections: [] }
+            : { actions: [{ name: "No id" }] },
+        auth0Adapter
+          .fetchConfig?.({
+            domain: "acme.auth0.com",
+            managementToken: "token",
+          })
+          .pipe(Effect.flip) ?? Effect.die("missing fetchConfig"),
+      );
+      expect(error.message).toContain("invalid auth0 actions response");
+    }),
+  );
+
   it.effect("fails a connection without options", () =>
     Effect.gen(function* () {
       const error = yield* withFetch(

@@ -13,7 +13,11 @@ export interface DurableObjectStorageLike {
   get<T>(key: string): Promise<T | undefined>;
   put<T>(key: string, value: T): Promise<void>;
   delete(key: string): Promise<boolean>;
-  list<T>(options?: { prefix?: string }): Promise<Map<string, T>>;
+  list<T>(options?: {
+    prefix?: string;
+    reverse?: boolean;
+    limit?: number;
+  }): Promise<Map<string, T>>;
   /** Optional so non-Durable-Object fakes need not model alarms. */
   getAlarm?(): Promise<number | null>;
   setAlarm(atMs: number): Promise<void>;

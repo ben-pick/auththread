@@ -1,6 +1,10 @@
 import { Cause, Context, Duration, Effect, Option, Schema } from "effect";
 import { diffConfig } from "./diff.ts";
-import { type ConfigSnapshot, configDigest } from "./snapshot.ts";
+import {
+  type ConfigSnapshot,
+  ConfigSnapshotSchema,
+  configDigest,
+} from "./snapshot.ts";
 
 export class ConfigStoreError extends Schema.TaggedError<ConfigStoreError>()(
   "ConfigStoreError",
@@ -70,7 +74,7 @@ export interface ConfigDriftRun {
 export interface ConfigDriftOptions<Settings> {
   readonly targets: readonly ConfigTarget<Settings>[];
   readonly sources: readonly ConfigSource<Settings>[];
-  /** Per-target budget. A provider may make several calls under it. */
+  /** Budget for each provider, store and callback operation. */
   readonly timeoutMs?: number;
   readonly concurrency?: number;
   readonly onDrift: (drift: ConfigDrift) => Effect.Effect<void, unknown>;
@@ -93,6 +97,8 @@ export const checkConfigDrift = <Settings>(
   Effect.gen(function* () {
     const store = yield* ConfigStore;
     const timeoutMs = options.timeoutMs ?? 60_000;
+    const budget = <A, E>(effect: Effect.Effect<A, E>) =>
+      Effect.timeout(effect, Duration.millis(timeoutMs));
     const sources = new Map(
       options.sources.map((source) => [source.id, source]),
     );
@@ -109,7 +115,7 @@ export const checkConfigDrift = <Settings>(
       Effect.gen(function* () {
         const onError = options.onError;
         if (onError !== undefined) {
-          yield* Effect.suspend(() => onError(failure)).pipe(
+          yield* budget(Effect.suspend(() => onError(failure))).pipe(
             Effect.catchCause(() => Effect.void),
           );
         }
@@ -163,7 +169,21 @@ export const checkConfigDrift = <Settings>(
         );
         if (Option.isNone(fetched)) return "failed" as const;
 
-        const snapshot = fetched.value;
+        const decodedSnapshot = Schema.decodeUnknownResult(
+          ConfigSnapshotSchema,
+        )(fetched.value);
+        if (decodedSnapshot._tag === "Failure") {
+          return yield* reportFailure({
+            tenant: target.tenant,
+            provider: target.provider,
+            operation: "fetch",
+            error: new Error(
+              `invalid config snapshot: ${decodedSnapshot.failure.message}`,
+            ),
+          });
+        }
+        const snapshot = decodedSnapshot.success;
+
         if (snapshot.provider !== source.id) {
           return yield* reportFailure({
             tenant: target.tenant,
@@ -188,8 +208,8 @@ export const checkConfigDrift = <Settings>(
           });
         }
 
-        const readResult = yield* Effect.suspend(() =>
-          store.latest(target.tenant, target.provider),
+        const readResult = yield* budget(
+          Effect.suspend(() => store.latest(target.tenant, target.provider)),
         ).pipe(
           Effect.map((value) => ({ _tag: "ok" as const, value })),
           Effect.catchCause((cause) =>
@@ -206,8 +226,10 @@ export const checkConfigDrift = <Settings>(
         const previous = readResult.value;
 
         if (Option.isNone(previous)) {
-          const appended = yield* Effect.suspend(() =>
-            store.append(target.tenant, target.provider, snapshot),
+          const appended = yield* budget(
+            Effect.suspend(() =>
+              store.append(target.tenant, target.provider, snapshot),
+            ),
           ).pipe(
             Effect.as(true),
             Effect.catchCause((cause) =>
@@ -222,12 +244,14 @@ export const checkConfigDrift = <Settings>(
           if (!appended) return "failed" as const;
           const onBaseline = options.onBaseline;
           if (onBaseline !== undefined) {
-            const reported = yield* Effect.suspend(() =>
-              onBaseline({
-                tenant: target.tenant,
-                provider: target.provider,
-                hash: snapshot.hash,
-              }),
+            const reported = yield* budget(
+              Effect.suspend(() =>
+                onBaseline({
+                  tenant: target.tenant,
+                  provider: target.provider,
+                  hash: snapshot.hash,
+                }),
+              ),
             ).pipe(
               Effect.as(true),
               Effect.catchCause((cause) =>
@@ -273,8 +297,8 @@ export const checkConfigDrift = <Settings>(
 
         // At-least-once: notify before the append. A crash or a rejected
         // callback re-alerts next run; a lost alert is worse than a duplicate.
-        const reported = yield* Effect.suspend(() =>
-          options.onDrift(drift),
+        const reported = yield* budget(
+          Effect.suspend(() => options.onDrift(drift)),
         ).pipe(
           Effect.as(true),
           Effect.catchCause((cause) =>
@@ -288,8 +312,10 @@ export const checkConfigDrift = <Settings>(
         );
         if (!reported) return "failed" as const;
 
-        const appended = yield* Effect.suspend(() =>
-          store.append(target.tenant, target.provider, snapshot),
+        const appended = yield* budget(
+          Effect.suspend(() =>
+            store.append(target.tenant, target.provider, snapshot),
+          ),
         ).pipe(
           Effect.as(true),
           Effect.catchCause((cause) =>
