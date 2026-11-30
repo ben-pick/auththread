@@ -1,0 +1,72 @@
+{
+  "name": "@auththread/fusionauth",
+  "version": "0.2.0",
+  "description": "FusionAuth adapter: login webhooks, signed payloads and browser tracing.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./browser": "./src/browser.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --fsModuleCachePath ./.vitest-cache",
+    "build": "node ../../../scripts/build-package.ts",
+    "prepack": "pnpm build"
+  },
+  "dependencies": {
+    "@auththread/adapter-kit": "workspace:^",
+    "@auththread/schema": "workspace:^",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ben-pick/auththread.git",
+    "directory": "packages/providers/fusionauth"
+  },
+  "homepage": "https://github.com/ben-pick/auththread#readme",
+  "bugs": {
+    "url": "https://github.com/ben-pick/auththread/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./browser": {
+        "types": "./dist/browser.d.ts",
+        "import": "./dist/browser.js"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "author": "Auththread contributors",
+  "keywords": [
+    "fusionauth",
+    "auth",
+    "observability",
+    "webhook"
+  ]
+}

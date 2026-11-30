@@ -12,7 +12,10 @@
   "dependencies": {
     "@auththread/adapter-kit": "workspace:^",
     "@auththread/auth0": "workspace:^",
+    "@auththread/clerk": "workspace:^",
+    "@auththread/fusionauth": "workspace:^",
     "@auththread/oidc": "workspace:^",
+    "@auththread/workos": "workspace:^",
     "@auththread/otlp": "workspace:^",
     "@auththread/sdk": "workspace:^",
     "@auththread/sink-object-store": "workspace:^",

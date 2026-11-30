@@ -34,8 +34,8 @@ actionlint and the agent file checks. The suite is green and `pnpm boundaries` i
   uploads that markdown and a separate no-checkout job posts one sticky comment; the report is
   informational and the budget gate stays in `pnpm check`. BundleMon was not adopted; see
   [ADR-0011](decisions/0011-bundle-size-pr-report.md).
-- **Provider conformance.** OIDC and Auth0 pass `runProviderConformance` against recorded
-  payloads, including an adapter that must fail.
+- **Provider conformance.** OIDC, Auth0, Clerk, WorkOS and FusionAuth pass
+  `runProviderConformance` against recorded payloads, including an adapter that must fail.
 - **Schema derivation.** `pnpm schema:check` regenerates `wide-event-2.json` from the private
   Effect contract in `@auththread/contracts`, and fails on drift. The contract imports the
   zero-dependency enum tuples from `@auththread/schema`; `wide-event-schema.test.ts` compares
@@ -83,8 +83,9 @@ actionlint and the agent file checks. The suite is green and `pnpm boundaries` i
 - **SQLite is verified for one writer.** WAL, restart recovery and tenant ownership are
   tested. Multi-process access, migration from an older schema, and pruning under load are
   not. Run one replica per database until the Redis buffer exists.
-- **Community provider rows and Redis, Postgres, D1, Lambda and Kubernetes runtimes are not
-  implemented.** They are listed as future work in `PLAN.md`, not claimed as shipped.
+- **Provider rows beyond the five shipped adapters, and Redis, Postgres, D1, Lambda and
+  Kubernetes runtimes, are not implemented.** They are listed as future work in `PLAN.md`,
+  not claimed as shipped.
 - **Auth0 Management API config fetch has no integration test.** It is typed and compiled,
   but nothing calls a real tenant. It is optional at runtime.
 

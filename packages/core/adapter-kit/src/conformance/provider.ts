@@ -91,6 +91,7 @@ export const runProviderConformance = <Settings>(
 
       const events = yield* feed.parse(fixture.body, {
         hashUser: (value) => `u_fixture_${value.length}`,
+        request: fixture.request,
       });
       result.check(events.length > 0, `feed ${feed.path} parsed no events`);
       result.check(

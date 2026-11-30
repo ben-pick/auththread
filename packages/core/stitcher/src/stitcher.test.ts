@@ -42,7 +42,10 @@ const adapter: ProviderAdapter<FeedSettings> = {
     {
       path: "/feed",
       verify: (request, settings) =>
-        Effect.succeed(request.headers["x-feed-secret"] === settings.secret),
+        Effect.succeed(
+          request.headers["x-feed-secret"] === settings.secret &&
+            request.body.includes('"logs"'),
+        ),
       parse: (body, context) =>
         Effect.sync(() => {
           const logs =
@@ -675,6 +678,43 @@ describe("http surface", () => {
         expect(yield* Effect.promise(() => accepted.json())).toEqual({
           accepted: 1,
         });
+      });
+    }),
+  );
+
+  it.effect("rejects invalid UTF-8 before feed verification", () =>
+    withStitcher((stitcher) => {
+      const encoder = new TextEncoder();
+      const send = (body: Uint8Array) => {
+        const buffer = new ArrayBuffer(body.byteLength);
+        new Uint8Array(buffer).set(body);
+        return stitcher.handle(
+          new Request("http://stitcher/v1/providers/fake/feed", {
+            method: "POST",
+            headers: {
+              authorization: "Bearer at_test",
+              "x-feed-secret": "feed-secret",
+            },
+            body: buffer,
+          }),
+        );
+      };
+
+      return Effect.gen(function* () {
+        const invalid = yield* send(new Uint8Array([0x7b, 0xff, 0x7d]));
+        expect(invalid.status).toBe(400);
+        expect(yield* Effect.promise(() => invalid.json())).toEqual({
+          error: "bad_request",
+          message: "body is not valid UTF-8",
+        });
+
+        const bom = new Uint8Array([
+          0xef,
+          0xbb,
+          0xbf,
+          ...encoder.encode('{"logs":[]}'),
+        ]);
+        expect((yield* send(bom)).status).toBe(400);
       });
     }),
   );

@@ -75,3 +75,15 @@ export type {
 export { defineScreenMap } from "./screen-map.ts";
 export type { SamplingPolicy, Sink, SinkBatch } from "./sink.ts";
 export { DEFAULT_SAMPLING, sampleScore, shouldKeep } from "./sink.ts";
+export type { StandardWebhookOptions } from "./webhook.ts";
+export {
+  base64Decode,
+  base64Encode,
+  base64UrlDecode,
+  hmacSha256,
+  hmacSha256Hex,
+  STANDARD_WEBHOOK_TOLERANCE_MS,
+  sha256Base64,
+  timingSafeEqual,
+  verifyStandardWebhook,
+} from "./webhook.ts";

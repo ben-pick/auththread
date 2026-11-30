@@ -121,7 +121,7 @@ describe("verifyLogStream", () => {
     Effect.gen(function* () {
       expect(
         yield* verifyLogStream(
-          { headers: { [AUTH0_FEED_SECRET_HEADER]: "x" } },
+          { headers: { [AUTH0_FEED_SECRET_HEADER]: "x" }, body: "" },
           {},
         ),
       ).toBe(false);
@@ -132,13 +132,13 @@ describe("verifyLogStream", () => {
     Effect.gen(function* () {
       expect(
         yield* verifyLogStream(
-          { headers: { [AUTH0_FEED_SECRET_HEADER]: "x" } },
+          { headers: { [AUTH0_FEED_SECRET_HEADER]: "x" }, body: "" },
           { feedSecret: "x" },
         ),
       ).toBe(true);
       expect(
         yield* verifyLogStream(
-          { headers: { [AUTH0_FEED_SECRET_HEADER]: "y" } },
+          { headers: { [AUTH0_FEED_SECRET_HEADER]: "y" }, body: "" },
           { feedSecret: "x" },
         ),
       ).toBe(false);
@@ -149,19 +149,19 @@ describe("verifyLogStream", () => {
     Effect.gen(function* () {
       expect(
         yield* verifyLogStream(
-          { headers: { authorization: "x" } },
+          { headers: { authorization: "x" }, body: "" },
           { feedSecret: "x" },
         ),
       ).toBe(true);
       expect(
         yield* verifyLogStream(
-          { headers: { authorization: "Bearer x" } },
+          { headers: { authorization: "Bearer x" }, body: "" },
           { feedSecret: "x" },
         ),
       ).toBe(true);
       expect(
         yield* verifyLogStream(
-          { headers: { authorization: "Bearer y" } },
+          { headers: { authorization: "Bearer y" }, body: "" },
           { feedSecret: "x" },
         ),
       ).toBe(false);
@@ -215,6 +215,7 @@ describe("auth0 adapter", () => {
           {
             request: {
               headers: { [AUTH0_FEED_SECRET_HEADER]: "feed-secret" },
+              body: "",
             },
             body: {
               logs: [
@@ -228,7 +229,9 @@ describe("auth0 adapter", () => {
             },
           },
         ],
-        invalid: [{ headers: { [AUTH0_FEED_SECRET_HEADER]: "wrong" } }],
+        invalid: [
+          { headers: { [AUTH0_FEED_SECRET_HEADER]: "wrong" }, body: "" },
+        ],
         classify: [
           {
             event: {

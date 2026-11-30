@@ -5,8 +5,8 @@ import {
   isAuthUiStage,
   isJourneyKind,
   isOutcome,
-  isSignupEventType,
   type JourneyKind,
+  journeyKindOfProviderEvent,
   type Outcome,
   outcomeOfProviderEvent,
   SPAN_NAMES,
@@ -44,13 +44,26 @@ export function sortEvents(events: readonly ProviderEvent[]): ProviderEvent[] {
 export function deriveOutcome(
   spans: readonly Span[],
   events: readonly ProviderEvent[],
+  journeyKind: JourneyKind = deriveKind(spans, events),
 ): Outcome {
+  const kindOfEvent = (event: ProviderEvent): JourneyKind | undefined => {
+    const explicit = event.attributes["auth.journey.kind"];
+    return isJourneyKind(explicit)
+      ? explicit
+      : journeyKindOfProviderEvent(event.type);
+  };
+
   if (
     spans.some(
       (span) =>
         span.attributes["auth.hook.decision"] === "deny" ||
         span.attributes["auth.outcome"] === "denied",
-    )
+    ) ||
+    events.some((event) => {
+      if (event.attributes["auth.outcome"] !== "denied") return false;
+      const kind = kindOfEvent(event);
+      return kind === undefined || kind === journeyKind;
+    })
   ) {
     return "denied";
   }
@@ -76,6 +89,13 @@ export function deriveOutcome(
   }
 
   for (const event of events) {
+    const kind = kindOfEvent(event);
+    if (kind !== undefined && kind !== journeyKind) continue;
+
+    const explicit = event.attributes["auth.outcome"];
+    if (isOutcome(explicit) && explicit !== "denied") {
+      signals.push({ outcome: explicit, at: event.atMs });
+    }
     const outcome = outcomeOfProviderEvent(event.type);
     if (outcome === "failed" || outcome === "success") {
       signals.push({ outcome, at: event.atMs });
@@ -100,7 +120,18 @@ export function deriveKind(
     .find(isJourneyKind);
   if (explicit !== undefined) return explicit;
 
-  if (events.some((event) => isSignupEventType(event.type))) return "signup";
+  const eventKinds = events
+    .map((event) => {
+      const explicit = event.attributes["auth.journey.kind"];
+      return isJourneyKind(explicit)
+        ? explicit
+        : journeyKindOfProviderEvent(event.type);
+    })
+    .filter((kind): kind is JourneyKind => kind !== undefined);
+
+  if (eventKinds.includes("signup")) return "signup";
+  if (eventKinds.includes("login")) return "login";
+  if (eventKinds.includes("reset")) return "reset";
   return "login";
 }
 
@@ -163,8 +194,8 @@ export interface BuildJourneyInput {
 export function buildJourney(input: BuildJourneyInput): Journey {
   const buffered = sortSpans(input.spans);
   const events = sortEvents(input.events);
-  const outcome = deriveOutcome(buffered, events);
   const kind = input.kind ?? deriveKind(buffered, events);
+  const outcome = deriveOutcome(buffered, events, kind);
   const joined: JoinedEvent[] = events.map((event) => ({
     event,
     correlation: event.traceId === input.traceId ? "exact" : "inferred",

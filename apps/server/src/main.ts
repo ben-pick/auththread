@@ -1,4 +1,6 @@
 import { auth0Adapter } from "@auththread/auth0";
+import { clerkAdapter } from "@auththread/clerk";
+import { fusionAuthAdapter } from "@auththread/fusionauth";
 import { oidcAdapter } from "@auththread/oidc";
 import {
   memoryBufferLayer,
@@ -10,6 +12,7 @@ import {
   nodeServerLayer,
   sqliteStoreLayer,
 } from "@auththread/sdk/node";
+import { workosAdapter } from "@auththread/workos";
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Effect, Layer } from "effect";
 import { loadServerConfig } from "./config.ts";
@@ -29,7 +32,13 @@ const program = Effect.gen(function* () {
   const http = nodeServerLayer({ port: config.port }).pipe(
     Layer.provide(
       stitcherLayer({
-        providers: [oidcAdapter, auth0Adapter],
+        providers: [
+          oidcAdapter,
+          auth0Adapter,
+          clerkAdapter,
+          workosAdapter,
+          fusionAuthAdapter,
+        ],
         sinks: createSinks(config),
         ...(config.quietMs === undefined ? {} : { quietMs: config.quietMs }),
         ...(config.correlationWindowMs === undefined

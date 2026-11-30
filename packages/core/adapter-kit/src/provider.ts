@@ -25,6 +25,11 @@ export type Correlation =
 
 export interface FeedRequest {
   readonly headers: Readonly<Record<string, string | undefined>>;
+  /**
+   * The raw request body. Signature schemes sign the exact bytes, so verify
+   * this string and not a re-serialised payload.
+   */
+  readonly body: string;
 }
 
 export interface Feed<Settings = unknown> {
@@ -46,6 +51,8 @@ export interface Feed<Settings = unknown> {
 
 export interface ParseContext {
   readonly hashUser: (value: string) => string;
+  /** The verified request. Adapters can use provider headers for stable event ids. */
+  readonly request?: FeedRequest;
 }
 
 export interface ConfigSnapshot {

@@ -112,13 +112,18 @@ const providerFixtures = {
   settings: { secret: "s3cret" },
   valid: [
     {
-      request: { headers: { "x-secret": "s3cret" } },
+      request: {
+        headers: { "x-secret": "s3cret" },
+        body: JSON.stringify({
+          logs: [{ id: "1", user: "alice@example.com", type: "login_failure" }],
+        }),
+      },
       body: {
         logs: [{ id: "1", user: "alice@example.com", type: "login_failure" }],
       },
     },
   ],
-  invalid: [{ headers: { "x-secret": "wrong" } }],
+  invalid: [{ headers: { "x-secret": "wrong" }, body: "" }],
   classify: [
     {
       event: {
