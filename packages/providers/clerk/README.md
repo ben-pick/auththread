@@ -40,6 +40,11 @@ const settings = {
 `verifyClerkWebhook` fails closed when `feedSecret` is missing or malformed, and rejects a
 signature older than five minutes.
 
+Clerk renders the sign-in UI in the app, so there is no OAuth callback URL. After Clerk's
+`setActive` succeeds, call `auth.complete()` from `@auththread/browser`. It clears the pending
+attempt and emits a successful callback span. Use `auth.callback(url)` only for redirect
+flows.
+
 ## Join limit
 
 Clerk webhooks do not carry the trace ID, so a journey joins by user hash inside the tenant

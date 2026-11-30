@@ -237,6 +237,18 @@ describe("provider event signals", () => {
       "auth.outcome": "success",
     },
   });
+  const loginJourney = span({
+    spanId: parseSpanId("8888888888888888"),
+    name: "auth.app.login_start",
+    startMs: at,
+    attributes: { "auth.journey.kind": "login" },
+  });
+  const resetJourney = span({
+    spanId: parseSpanId("9999999999999999"),
+    name: "auth.app.login_start",
+    startMs: at,
+    attributes: { "auth.journey.kind": "reset" },
+  });
 
   it("reads an explicit event outcome", () => {
     expect(deriveOutcome([], [reset])).toBe("success");
@@ -258,6 +270,17 @@ describe("provider event signals", () => {
         ],
       ),
     ).toBe("denied");
+  });
+
+  it("scopes a reset outcome to a reset journey", () => {
+    const failure = event({ type: "login_failure", atMs: at + 100 });
+    expect(deriveKind([loginJourney], [failure, reset])).toBe("login");
+    expect(deriveOutcome([loginJourney], [failure, reset])).toBe("failed");
+  });
+
+  it("applies a reset outcome to an explicit reset journey", () => {
+    expect(deriveKind([resetJourney], [reset])).toBe("reset");
+    expect(deriveOutcome([resetJourney], [reset])).toBe("success");
   });
 });
 

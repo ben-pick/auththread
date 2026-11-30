@@ -47,6 +47,11 @@ export interface AuthThreadBrowser {
   traceId(): TraceId;
   authorizeParams(): Record<string, string>;
   callback(url: string | URL): CallbackResult;
+  /**
+   * Completes an inline sign-in that has no OAuth code. Clears the pending
+   * attempt and emits a successful callback span.
+   */
+  complete(): void;
   tokenExchange(durationMs: number): void;
   abandon(stage: AuthUiStage): void;
   /** Sends every queued span now. Called automatically on a batch or a page hide. */
@@ -199,6 +204,35 @@ export function init(options: BrowserOptions): AuthThreadBrowser {
     globalThis.addEventListener("pagehide", () => flush());
   }
 
+  const finish = (failure: string | undefined): CallbackResult => {
+    const finishedAt = now();
+    const id = trace();
+    clear(storage, PENDING_KEY);
+    clear(storage, STARTED_KEY);
+    emit(
+      compactSpan(
+        id,
+        "auth.app.callback",
+        finishedAt,
+        0,
+        {
+          ...base,
+          ...(failure === undefined
+            ? {}
+            : {
+                "auth.error.code": failure,
+                "auth.error.source": "provider",
+              }),
+        },
+        failure === undefined
+          ? { code: "ok" }
+          : { code: "error", message: failure },
+      ),
+    );
+    flush();
+    return failure === undefined ? { ok: true } : { ok: false, error: failure };
+  };
+
   return {
     traceId: () => trace(),
 
@@ -220,35 +254,11 @@ export function init(options: BrowserOptions): AuthThreadBrowser {
       const parsed = typeof url === "string" ? new URL(url) : url;
       const error = parsed.searchParams.get("error") ?? undefined;
       const code = parsed.searchParams.get("code");
-      const failure = error ?? (code === null ? "missing_code" : undefined);
-      const finishedAt = now();
-      const id = trace();
-      clear(storage, PENDING_KEY);
-      clear(storage, STARTED_KEY);
-      emit(
-        compactSpan(
-          id,
-          "auth.app.callback",
-          finishedAt,
-          0,
-          {
-            ...base,
-            ...(failure === undefined
-              ? {}
-              : {
-                  "auth.error.code": failure,
-                  "auth.error.source": "provider",
-                }),
-          },
-          failure === undefined
-            ? { code: "ok" }
-            : { code: "error", message: failure },
-        ),
-      );
-      flush();
-      return failure === undefined
-        ? { ok: true }
-        : { ok: false, error: failure };
+      return finish(error ?? (code === null ? "missing_code" : undefined));
+    },
+
+    complete() {
+      finish(undefined);
     },
 
     flush,

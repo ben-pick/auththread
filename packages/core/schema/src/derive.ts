@@ -44,6 +44,7 @@ export function sortEvents(events: readonly ProviderEvent[]): ProviderEvent[] {
 export function deriveOutcome(
   spans: readonly Span[],
   events: readonly ProviderEvent[],
+  journeyKind: JourneyKind = deriveKind(spans, events),
 ): Outcome {
   if (
     spans.some(
@@ -77,6 +78,9 @@ export function deriveOutcome(
   }
 
   for (const event of events) {
+    const eventKind = event.attributes["auth.journey.kind"];
+    if (isJourneyKind(eventKind) && eventKind !== journeyKind) continue;
+
     const explicit = event.attributes["auth.outcome"];
     if (isOutcome(explicit) && explicit !== "denied") {
       signals.push({ outcome: explicit, at: event.atMs });
@@ -173,8 +177,8 @@ export interface BuildJourneyInput {
 export function buildJourney(input: BuildJourneyInput): Journey {
   const buffered = sortSpans(input.spans);
   const events = sortEvents(input.events);
-  const outcome = deriveOutcome(buffered, events);
   const kind = input.kind ?? deriveKind(buffered, events);
+  const outcome = deriveOutcome(buffered, events, kind);
   const joined: JoinedEvent[] = events.map((event) => ({
     event,
     correlation: event.traceId === input.traceId ? "exact" : "inferred",

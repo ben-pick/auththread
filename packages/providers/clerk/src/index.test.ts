@@ -120,7 +120,7 @@ describe("parseClerkWebhook", () => {
       const [event] = yield* parseClerkWebhook(sessionCreated(), { hashUser });
 
       expect(event).toMatchObject({
-        id: "clerk_session.created_1763000000000",
+        id: "clerk_session.created_u_13_1763000000000",
         provider: "clerk",
         type: "login_success",
         atMs: 1_763_000_000_000,
@@ -140,7 +140,7 @@ describe("parseClerkWebhook", () => {
     Effect.gen(function* () {
       const [event] = yield* parseClerkWebhook(userCreated(), { hashUser });
 
-      expect(event?.id).toBe("clerk_user.created_1763000010000");
+      expect(event?.id).toBe("clerk_user.created_u_12_1763000010000");
       expect(event?.type).toBe("signup_success");
       expect(event?.hints.userHash).toBe("u_12");
       expect(event?.attributes["auth.user.hash"]).toBe("u_12");
@@ -183,6 +183,25 @@ describe("parseClerkWebhook", () => {
         },
       });
       expect(both?.id).toBe("clerk_user.updated_msg_webhook");
+    }),
+  );
+
+  it.effect("keeps fallback ids distinct per entity", () =>
+    Effect.gen(function* () {
+      const updated = (id: string) => ({
+        object: "event",
+        type: "user.updated",
+        timestamp: 1,
+        data: { id, object: "user", created_at: 1, updated_at: 1 },
+      });
+
+      const [left] = yield* parseClerkWebhook(updated("user_a"), { hashUser });
+      const [right] = yield* parseClerkWebhook(updated("user_bb"), {
+        hashUser,
+      });
+
+      expect(left?.id).toBe("clerk_user.updated_u_6_1");
+      expect(right?.id).toBe("clerk_user.updated_u_7_1");
     }),
   );
 

@@ -55,6 +55,32 @@ describe("browser SDK", () => {
     expect(sent.every((span) => span.traceId === first.traceId())).toBe(true);
   });
 
+  it("completes an inline sign-in without an OAuth code", () => {
+    const sent: Span[] = [];
+    const client = init({
+      endpoint: "https://stitcher.example.com",
+      key: "at_pub",
+      tenant: "acme",
+      provider,
+      kind: "reset",
+      storage: storage(),
+      send: (body: string) => {
+        sent.push(...(JSON.parse(body) as { spans: Span[] }).spans);
+      },
+    });
+
+    client.authorizeParams();
+    client.complete();
+
+    const callback = sent.find((span) => span.name === "auth.app.callback");
+    expect(callback?.status.code).toBe("ok");
+    expect(callback?.attributes["auth.journey.kind"]).toBe("reset");
+
+    const completed = client.traceId();
+    client.authorizeParams();
+    expect(client.traceId()).not.toBe(completed);
+  });
+
   it("starts a new trace for a second login attempt", () => {
     const client = init({
       endpoint: "https://stitcher.example.com",
@@ -206,6 +232,24 @@ describe("browser SDK", () => {
 
     client.authorizeParams();
     expect(sent[0]?.attributes["auth.journey.kind"]).toBe("signup");
+  });
+
+  it("tags a reset journey when the caller declares it", () => {
+    const sent: Span[] = [];
+    const client = init({
+      endpoint: "https://stitcher.example.com",
+      key: "at_pub",
+      tenant: "acme",
+      provider,
+      kind: "reset",
+      storage: storage(),
+      send: (body: string) => {
+        sent.push(...(JSON.parse(body) as { spans: Span[] }).spans);
+      },
+    });
+
+    client.authorizeParams();
+    expect(sent[0]?.attributes["auth.journey.kind"]).toBe("reset");
   });
 
   it("survives a send failure", () => {
