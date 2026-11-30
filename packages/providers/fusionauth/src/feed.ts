@@ -39,7 +39,8 @@ const NEUTRAL_TYPE: Record<string, string> = {
   "user.login.success": "login_success",
   "user.login.failed": "login_failure",
   "user.login.suspicious": "provider_event",
-  "user.registration.create": "signup_success",
+  "user.registration.create": "provider_event",
+  "user.registration.create.complete": "signup_success",
   "user.password.reset.success": "provider_event",
 };
 
@@ -49,16 +50,20 @@ const METHOD: Record<string, AuthMethod> = {
   PIN: "passwordless",
   DEVICE: "passwordless",
   PASSKEY: "passkey",
+  WebAuthn: "passkey",
   SAMLv2: "enterprise_sso",
   SAML: "enterprise_sso",
   OIDC: "enterprise_sso",
+  OPENID_CONNECT: "enterprise_sso",
   APPLE: "social",
   FACEBOOK: "social",
   GOOGLE: "social",
   LINKEDIN: "social",
   TWITTER: "social",
   XBOX: "social",
+  Xbox: "social",
   EPICGAMES: "social",
+  EpicGames: "social",
   NVIDIA: "social",
   HYPR: "social",
 };
@@ -193,6 +198,7 @@ const neutralType = (type: string): string =>
 const journeyKind = (type: string): JourneyKind | undefined => {
   switch (type) {
     case "user.registration.create":
+    case "user.registration.create.complete":
       return "signup";
     case "user.password.reset.success":
       return "reset";
@@ -217,7 +223,11 @@ const eventOf = (
   const method = vendorMethod === undefined ? undefined : METHOD[vendorMethod];
   const kind = journeyKind(event.type);
   const failed = event.type === "user.login.failed";
-  const reasonCode = failed ? event.reason?.code : undefined;
+  const suspicious = event.type === "user.login.suspicious";
+  const resetSuccess = event.type === "user.password.reset.success";
+  const vendorCode =
+    (failed ? event.reason?.code : undefined) ??
+    (suspicious ? "user.login.suspicious" : undefined);
 
   return [
     {
@@ -237,10 +247,11 @@ const eventOf = (
           : { "auth.method.vendor_name": vendorMethod }),
         ...(method === undefined ? {} : { "auth.method": method }),
         ...(userHash === undefined ? {} : { "auth.user.hash": userHash }),
-        ...(reasonCode === undefined
+        ...(vendorCode === undefined
           ? {}
-          : { "auth.error.vendor_code": reasonCode }),
-        ...(failed ? { "auth.error.source": "provider" } : {}),
+          : { "auth.error.vendor_code": vendorCode }),
+        ...(failed || suspicious ? { "auth.error.source": "provider" } : {}),
+        ...(resetSuccess ? { "auth.outcome": "success" } : {}),
       },
     },
   ];

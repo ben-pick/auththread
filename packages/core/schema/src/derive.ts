@@ -50,7 +50,8 @@ export function deriveOutcome(
       (span) =>
         span.attributes["auth.hook.decision"] === "deny" ||
         span.attributes["auth.outcome"] === "denied",
-    )
+    ) ||
+    events.some((event) => event.attributes["auth.outcome"] === "denied")
   ) {
     return "denied";
   }
@@ -76,6 +77,10 @@ export function deriveOutcome(
   }
 
   for (const event of events) {
+    const explicit = event.attributes["auth.outcome"];
+    if (isOutcome(explicit) && explicit !== "denied") {
+      signals.push({ outcome: explicit, at: event.atMs });
+    }
     const outcome = outcomeOfProviderEvent(event.type);
     if (outcome === "failed" || outcome === "success") {
       signals.push({ outcome, at: event.atMs });
@@ -99,6 +104,11 @@ export function deriveKind(
     .map((span) => span.attributes["auth.journey.kind"])
     .find(isJourneyKind);
   if (explicit !== undefined) return explicit;
+
+  const eventKind = events
+    .map((event) => event.attributes["auth.journey.kind"])
+    .find(isJourneyKind);
+  if (eventKind !== undefined) return eventKind;
 
   if (events.some((event) => isSignupEventType(event.type))) return "signup";
   return "login";

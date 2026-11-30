@@ -83,7 +83,7 @@ interface EnvelopeOptions {
   readonly id?: string;
   readonly data?: Record<string, unknown>;
   readonly created_at?: string;
-  readonly context?: { readonly client_id?: string };
+  readonly context?: { readonly client_id?: string | null };
 }
 
 const envelope = (options: EnvelopeOptions = {}) => ({
@@ -330,6 +330,7 @@ describe("parseWorkOsWebhook", () => {
 
       expect(event?.type).toBe("provider_event");
       expect(event?.attributes["auth.journey.kind"]).toBe("reset");
+      expect(event?.attributes["auth.outcome"]).toBe("success");
     }),
   );
 
@@ -357,6 +358,30 @@ describe("parseWorkOsWebhook", () => {
 
       expect(created?.type).toBe("login_success");
       expect(revoked?.type).toBe("logout_success");
+    }),
+  );
+
+  it.effect("accepts null optional fields", () =>
+    Effect.gen(function* () {
+      const [event] = yield* parseWorkOsWebhook(
+        envelope({
+          event: "session.created",
+          data: {
+            object: "session",
+            id: "session_1",
+            user_id: null,
+            email: null,
+            ip_address: null,
+            user_agent: null,
+          },
+          context: { client_id: null },
+        }),
+        { hashUser },
+      );
+
+      expect(event?.type).toBe("login_success");
+      expect(event?.hints.userHash).toBeUndefined();
+      expect(event?.hints.clientId).toBeUndefined();
     }),
   );
 

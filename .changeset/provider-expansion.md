@@ -1,4 +1,5 @@
 ---
+"@auththread/schema": minor
 "@auththread/adapter-kit": minor
 "@auththread/stitcher": minor
 "@auththread/clerk": minor
@@ -16,3 +17,6 @@ Standard Webhooks verifier, HMAC helpers and constant-time comparison.
 Clerk ingests Svix webhooks for sessions and users. WorkOS ingests AuthKit authentication,
 session and user events with per-method outcomes and error codes. FusionAuth ingests login,
 registration and password reset events, with a shared header secret or an HS256 signed JWT.
+
+Journey derivation now honors `auth.journey.kind` and `auth.outcome` carried by a provider
+event, so a password reset can derive as a reset journey with a success outcome.

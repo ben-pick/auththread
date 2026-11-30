@@ -99,30 +99,32 @@ export const verifyWorkOsWebhook = (
     return false;
   });
 
+const nullableString = Schema.NullOr(Schema.String);
+
 const EnvelopeSchema = Schema.Struct({
   event: Schema.String,
-  id: Schema.optionalKey(Schema.String),
+  id: Schema.optionalKey(nullableString),
   data: Schema.optionalKey(Schema.Unknown),
   created_at: Schema.String,
   context: Schema.optionalKey(
     Schema.Struct({
-      client_id: Schema.optionalKey(Schema.String),
+      client_id: Schema.optionalKey(nullableString),
     }),
   ),
 });
 
 const DataSchema = Schema.Struct({
-  type: Schema.optionalKey(Schema.String),
-  status: Schema.optionalKey(Schema.String),
-  user_id: Schema.optionalKey(Schema.String),
-  id: Schema.optionalKey(Schema.String),
-  email: Schema.optionalKey(Schema.String),
-  ip_address: Schema.optionalKey(Schema.String),
-  user_agent: Schema.optionalKey(Schema.String),
+  type: Schema.optionalKey(nullableString),
+  status: Schema.optionalKey(nullableString),
+  user_id: Schema.optionalKey(nullableString),
+  id: Schema.optionalKey(nullableString),
+  email: Schema.optionalKey(nullableString),
+  ip_address: Schema.optionalKey(nullableString),
+  user_agent: Schema.optionalKey(nullableString),
   error: Schema.optionalKey(
     Schema.Struct({
-      code: Schema.optionalKey(Schema.String),
-      message: Schema.optionalKey(Schema.String),
+      code: Schema.optionalKey(nullableString),
+      message: Schema.optionalKey(nullableString),
     }),
   ),
 });
@@ -173,7 +175,7 @@ export const parseWorkOsWebhook = (
     if (Option.isNone(envelope)) return [];
     const payload = envelope.value;
 
-    const payloadId = payload.id;
+    const payloadId = payload.id ?? undefined;
     if (payloadId === undefined || payloadId.length === 0) return [];
 
     const atMs = Date.parse(payload.created_at);
@@ -190,15 +192,17 @@ export const parseWorkOsWebhook = (
     const neutral = neutralTypeOf(payload.event);
     const kind = journeyKindOf(payload.event);
     const failed = neutral === "login_failure" || data.status === "failed";
-    const errorCode = failed ? data.error?.code : undefined;
+    const errorCode = failed ? (data.error?.code ?? undefined) : undefined;
 
     // user.* payloads carry the user id as `id`, not `user_id`.
     const userId =
-      data.user_id ?? (payload.event.startsWith("user.") ? data.id : undefined);
+      data.user_id ??
+      (payload.event.startsWith("user.") ? (data.id ?? undefined) : undefined);
     const userHash =
       userId === undefined ? undefined : context.hashUser(userId);
-    const clientId = payload.context?.client_id;
-    const method = data.type === undefined ? undefined : METHOD[data.type];
+    const clientId = payload.context?.client_id ?? undefined;
+    const vendorType = data.type ?? undefined;
+    const method = vendorType === undefined ? undefined : METHOD[vendorType];
 
     return [
       {
@@ -216,14 +220,17 @@ export const parseWorkOsWebhook = (
           ...(kind === undefined ? {} : { "auth.journey.kind": kind }),
           ...(clientId === undefined ? {} : { "auth.client_id": clientId }),
           ...(method === undefined ? {} : { "auth.method": method }),
-          ...(data.type === undefined
+          ...(vendorType === undefined
             ? {}
-            : { "auth.method.vendor_name": data.type }),
+            : { "auth.method.vendor_name": vendorType }),
           ...(userHash === undefined ? {} : { "auth.user.hash": userHash }),
           ...(failed ? { "auth.error.source": "provider" } : {}),
           ...(errorCode === undefined || errorCode.length === 0
             ? {}
             : { "auth.error.vendor_code": errorCode }),
+          ...(payload.event === "password_reset.succeeded"
+            ? { "auth.outcome": "success" }
+            : {}),
         },
       },
     ];

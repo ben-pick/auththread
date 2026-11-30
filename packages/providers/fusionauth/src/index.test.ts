@@ -58,6 +58,17 @@ const registrationCreate = {
   },
 };
 
+const registrationComplete = {
+  event: {
+    id: "fa_registration_complete",
+    type: "user.registration.create.complete",
+    createInstant: at + 2_100,
+    authenticationType: "GOOGLE",
+    tenantId: "tenant_acme",
+    user: { id: "fa_user_456", email: "bob@example.com" },
+  },
+};
+
 const envelope = (event: Record<string, unknown>) => ({ event });
 
 const hintEvent: ProviderEvent = {
@@ -162,14 +173,41 @@ describe("parseFusionAuthWebhook", () => {
     }),
   );
 
-  it.effect("marks a registration as a signup journey", () =>
-    Effect.gen(function* () {
-      const [event] = yield* parseFusionAuthWebhook(registrationCreate, {
-        hashUser,
-      });
+  it.effect(
+    "waits for the completed registration before declaring signup",
+    () =>
+      Effect.gen(function* () {
+        const [created] = yield* parseFusionAuthWebhook(registrationCreate, {
+          hashUser,
+        });
+        const [complete] = yield* parseFusionAuthWebhook(registrationComplete, {
+          hashUser,
+        });
 
-      expect(event?.type).toBe("signup_success");
-      expect(event?.attributes["auth.journey.kind"]).toBe("signup");
+        expect(created?.type).toBe("provider_event");
+        expect(created?.attributes["auth.journey.kind"]).toBe("signup");
+        expect(complete?.type).toBe("signup_success");
+        expect(complete?.attributes["auth.journey.kind"]).toBe("signup");
+      }),
+  );
+
+  it.effect("keeps a suspicious login recognisable", () =>
+    Effect.gen(function* () {
+      const [event] = yield* parseFusionAuthWebhook(
+        envelope({
+          id: "suspicious",
+          type: "user.login.suspicious",
+          createInstant: at,
+          user: { id: "fa_user_123" },
+        }),
+        { hashUser },
+      );
+
+      expect(event?.type).toBe("provider_event");
+      expect(event?.attributes["auth.error.vendor_code"]).toBe(
+        "user.login.suspicious",
+      );
+      expect(event?.attributes["auth.error.source"]).toBe("provider");
     }),
   );
 
@@ -212,6 +250,30 @@ describe("parseFusionAuthWebhook", () => {
     }),
   );
 
+  it.effect("maps the documented alternate method spellings", () =>
+    Effect.gen(function* () {
+      const cases = [
+        ["WebAuthn", "passkey"],
+        ["OPENID_CONNECT", "enterprise_sso"],
+        ["EpicGames", "social"],
+        ["Xbox", "social"],
+      ] as const;
+
+      for (const [vendor, neutral] of cases) {
+        const [event] = yield* parseFusionAuthWebhook(
+          envelope({
+            id: `method_${vendor}`,
+            type: "user.login.success",
+            createInstant: at,
+            authenticationType: vendor,
+          }),
+          { hashUser },
+        );
+        expect(event?.attributes["auth.method"]).toBe(neutral);
+      }
+    }),
+  );
+
   it.effect(
     "keeps an unknown authentication type as the vendor value only",
     () =>
@@ -247,6 +309,7 @@ describe("parseFusionAuthWebhook", () => {
 
       expect(event?.type).toBe("provider_event");
       expect(event?.attributes["auth.journey.kind"]).toBe("reset");
+      expect(event?.attributes["auth.outcome"]).toBe("success");
     }),
   );
 
@@ -494,6 +557,13 @@ describe("fusionauth adapter", () => {
               body: JSON.stringify(registrationCreate),
             },
             body: registrationCreate,
+          },
+          {
+            request: {
+              headers: { [FUSIONAUTH_FEED_SECRET_HEADER]: "feed-secret" },
+              body: JSON.stringify(registrationComplete),
+            },
+            body: registrationComplete,
           },
         ],
         invalid: [

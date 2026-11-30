@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildJourney, deriveOutcome, sortSpans } from "./derive.ts";
+import {
+  buildJourney,
+  deriveKind,
+  deriveOutcome,
+  sortSpans,
+} from "./derive.ts";
 import { newTraceId, parseSpanId, rootSpanId } from "./ids.ts";
 import type { ProviderEvent } from "./journey.ts";
 import type { Span } from "./span.ts";
@@ -221,6 +226,38 @@ describe("buildJourney", () => {
       events: [],
     });
     expect(journey.root.attributes["auth.method"]).toBeUndefined();
+  });
+});
+
+describe("provider event signals", () => {
+  const reset = event({
+    type: "provider_event",
+    attributes: {
+      "auth.journey.kind": "reset",
+      "auth.outcome": "success",
+    },
+  });
+
+  it("reads an explicit event outcome", () => {
+    expect(deriveOutcome([], [reset])).toBe("success");
+  });
+
+  it("reads an explicit event kind", () => {
+    expect(deriveKind([], [reset])).toBe("reset");
+  });
+
+  it("keeps denied from an event", () => {
+    expect(
+      deriveOutcome(
+        [],
+        [
+          event({
+            type: "provider_event",
+            attributes: { "auth.outcome": "denied" },
+          }),
+        ],
+      ),
+    ).toBe("denied");
   });
 });
 
