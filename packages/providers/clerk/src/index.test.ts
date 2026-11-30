@@ -126,12 +126,10 @@ describe("parseClerkWebhook", () => {
         atMs: 1_763_000_000_000,
         hints: {
           userHash: "u_13",
-          clientId: "client_web",
         },
         attributes: {
           "auth.provider": "clerk",
           "auth.user.hash": "u_13",
-          "auth.client_id": "client_web",
         },
       });
       expect(event?.attributes["auth.journey.kind"]).toBeUndefined();
@@ -279,6 +277,7 @@ describe("parseClerkWebhook", () => {
       expect(serialised).not.toContain("alice@example.com");
       expect(serialised).not.toContain("Alice");
       expect(serialised).not.toContain("user_2session");
+      expect(serialised).not.toContain("client_web");
 
       const [signup] = yield* parseClerkWebhook(userCreated(), { hashUser });
       const signupSerialised = JSON.stringify(signup);
@@ -422,7 +421,12 @@ describe("clerk adapter", () => {
           },
           stale,
         ],
-        pii: ["alice@example.com", "user_2session", "user_2signup"],
+        pii: [
+          "alice@example.com",
+          "user_2session",
+          "user_2signup",
+          "client_web",
+        ],
         exact: [
           eventOf("login_success", {
             traceId: parseTraceId("ab".repeat(16)),

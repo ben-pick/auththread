@@ -35,7 +35,6 @@ const DataSchema = Schema.Struct({
   id: Schema.optionalKey(Schema.String),
   object: Schema.optionalKey(Schema.String),
   user_id: Schema.optionalKey(Schema.String),
-  client_id: Schema.optionalKey(Schema.String),
   created_at: Schema.optionalKey(Schema.Number),
   updated_at: Schema.optionalKey(Schema.Number),
 });
@@ -93,7 +92,6 @@ const eventOf = (
   const rawUserId = userIdOf(envelope);
   const userHash =
     rawUserId === undefined ? undefined : context.hashUser(rawUserId);
-  const clientId = data.client_id;
 
   return [
     {
@@ -106,13 +104,11 @@ const eventOf = (
       atMs,
       hints: {
         ...(userHash === undefined ? {} : { userHash }),
-        ...(clientId === undefined ? {} : { clientId }),
       },
       attributes: {
         "auth.provider": "clerk",
         ...(kind === undefined ? {} : { "auth.journey.kind": kind }),
         ...(userHash === undefined ? {} : { "auth.user.hash": userHash }),
-        ...(clientId === undefined ? {} : { "auth.client_id": clientId }),
       },
     },
   ];
