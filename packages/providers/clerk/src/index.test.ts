@@ -176,6 +176,15 @@ describe("parseClerkWebhook", () => {
       expect(first?.id).toBe("clerk_user.updated_msg_1");
       expect(second?.id).toBe("clerk_user.updated_msg_2");
       expect(retry?.id).toBe(first?.id);
+
+      const [both] = yield* parseClerkWebhook(updated(3), {
+        hashUser,
+        request: {
+          headers: { "svix-id": "msg_svix", "webhook-id": "msg_webhook" },
+          body: "",
+        },
+      });
+      expect(both?.id).toBe("clerk_user.updated_msg_webhook");
     }),
   );
 

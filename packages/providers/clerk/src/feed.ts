@@ -83,7 +83,7 @@ const eventOf = (
   if (dataId === undefined) return [];
 
   const occurrence =
-    headerValue(context.request, "svix-id", "webhook-id") ??
+    headerValue(context.request, "webhook-id", "svix-id") ??
     (data.updated_at ?? data.created_at ?? envelope.timestamp)?.toString();
   if (occurrence === undefined) return [];
 
