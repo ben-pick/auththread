@@ -81,9 +81,9 @@ const eventOf = (
   const dataId = data.id;
   if (dataId === undefined) return [];
 
-  const occurrence =
-    headerValue(context.request, "webhook-id", "svix-id") ??
-    `${context.hashUser(dataId)}_${atMs}`;
+  const headerId = headerValue(context.request, "webhook-id", "svix-id");
+  const occurredAt = data.updated_at ?? data.created_at ?? atMs;
+  const occurrence = headerId ?? `${context.hashUser(dataId)}_${occurredAt}`;
 
   const neutral = NEUTRAL_TYPE[envelope.type] ?? "provider_event";
   const kind = isSignupEventType(neutral) ? "signup" : undefined;

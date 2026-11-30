@@ -41,6 +41,7 @@ export {
   isProviderEventType,
   isSignupEventType,
   JOURNEY_KINDS,
+  journeyKindOfProviderEvent,
   NEUTRAL_ATTRIBUTES,
   outcomeOfProviderEvent,
   PROVIDER_EVENT_TYPES,

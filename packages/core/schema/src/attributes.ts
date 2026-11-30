@@ -215,3 +215,11 @@ export const outcomeOfProviderEvent = (type: string): Outcome | undefined => {
 
 export const isSignupEventType = (type: string): boolean =>
   type === "signup_success" || type === "signup_failure";
+
+export const journeyKindOfProviderEvent = (
+  type: string,
+): JourneyKind | undefined => {
+  if (type === "login_success" || type === "login_failure") return "login";
+  if (isSignupEventType(type)) return "signup";
+  return undefined;
+};

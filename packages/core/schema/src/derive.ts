@@ -7,6 +7,7 @@ import {
   isOutcome,
   isSignupEventType,
   type JourneyKind,
+  journeyKindOfProviderEvent,
   type Outcome,
   outcomeOfProviderEvent,
   SPAN_NAMES,
@@ -46,13 +47,24 @@ export function deriveOutcome(
   events: readonly ProviderEvent[],
   journeyKind: JourneyKind = deriveKind(spans, events),
 ): Outcome {
+  const kindOfEvent = (event: ProviderEvent): JourneyKind | undefined => {
+    const explicit = event.attributes["auth.journey.kind"];
+    return isJourneyKind(explicit)
+      ? explicit
+      : journeyKindOfProviderEvent(event.type);
+  };
+
   if (
     spans.some(
       (span) =>
         span.attributes["auth.hook.decision"] === "deny" ||
         span.attributes["auth.outcome"] === "denied",
     ) ||
-    events.some((event) => event.attributes["auth.outcome"] === "denied")
+    events.some((event) => {
+      if (event.attributes["auth.outcome"] !== "denied") return false;
+      const kind = kindOfEvent(event);
+      return kind === undefined || kind === journeyKind;
+    })
   ) {
     return "denied";
   }
@@ -78,8 +90,8 @@ export function deriveOutcome(
   }
 
   for (const event of events) {
-    const eventKind = event.attributes["auth.journey.kind"];
-    if (isJourneyKind(eventKind) && eventKind !== journeyKind) continue;
+    const kind = kindOfEvent(event);
+    if (kind !== undefined && kind !== journeyKind) continue;
 
     const explicit = event.attributes["auth.outcome"];
     if (isOutcome(explicit) && explicit !== "denied") {

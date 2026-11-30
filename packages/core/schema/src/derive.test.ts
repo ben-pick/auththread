@@ -282,6 +282,23 @@ describe("provider event signals", () => {
     expect(deriveKind([resetJourney], [reset])).toBe("reset");
     expect(deriveOutcome([resetJourney], [reset])).toBe("success");
   });
+
+  it("ignores an untagged login failure on a reset journey", () => {
+    const failure = event({ type: "login_failure", atMs: at + 200 });
+    expect(deriveOutcome([resetJourney], [reset, failure])).toBe("success");
+  });
+
+  it("scopes a denial to its journey kind", () => {
+    const denial = event({
+      type: "login_failure",
+      atMs: at + 200,
+      attributes: {
+        "auth.journey.kind": "login",
+        "auth.outcome": "denied",
+      },
+    });
+    expect(deriveOutcome([resetJourney], [reset, denial])).toBe("success");
+  });
 });
 
 describe("sortSpans", () => {

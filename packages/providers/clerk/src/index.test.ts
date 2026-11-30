@@ -205,6 +205,28 @@ describe("parseClerkWebhook", () => {
     }),
   );
 
+  it.effect("prefers updated_at over the envelope timestamp", () =>
+    Effect.gen(function* () {
+      const updated = (updatedAt: number) => ({
+        object: "event",
+        type: "user.updated",
+        timestamp: 5,
+        data: {
+          id: "user_a",
+          object: "user",
+          created_at: 1,
+          updated_at: updatedAt,
+        },
+      });
+
+      const [first] = yield* parseClerkWebhook(updated(1), { hashUser });
+      const [second] = yield* parseClerkWebhook(updated(2), { hashUser });
+
+      expect(first?.id).toBe("clerk_user.updated_u_6_1");
+      expect(second?.id).toBe("clerk_user.updated_u_6_2");
+    }),
+  );
+
   it.effect("maps the logout session events without an outcome", () =>
     Effect.gen(function* () {
       for (const type of [
