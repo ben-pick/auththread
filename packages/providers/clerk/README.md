@@ -23,6 +23,11 @@ Mount the Clerk feed where the auththread server serves provider webhooks:
 POST /v1/providers/clerk/webhook
 ```
 
+The stitcher authenticates the request with the tenant API key before it verifies the Clerk
+signature. Send the key as `Authorization: Bearer <key>` or `x-auththread-key: <key>`. If the
+Clerk dashboard cannot add that header, put a relay in front that adds it and forwards the raw
+body and the `svix-*` headers unchanged.
+
 In the Clerk dashboard, add a webhook endpoint that points at that URL, subscribe to the
 session and user events, and copy the signing secret into the adapter settings:
 

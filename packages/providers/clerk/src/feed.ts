@@ -37,6 +37,7 @@ const DataSchema = Schema.Struct({
   user_id: Schema.optionalKey(Schema.String),
   client_id: Schema.optionalKey(Schema.String),
   created_at: Schema.optionalKey(Schema.Number),
+  updated_at: Schema.optionalKey(Schema.Number),
 });
 
 const EnvelopeSchema = Schema.Struct({
@@ -55,16 +56,36 @@ const userIdOf = (envelope: Envelope): string | undefined => {
   return undefined;
 };
 
+const headerValue = (
+  request: FeedRequest | undefined,
+  ...names: readonly string[]
+): string | undefined => {
+  if (request === undefined) return undefined;
+  for (const name of names) {
+    const direct = request.headers[name];
+    if (direct !== undefined) return direct;
+    for (const [key, value] of Object.entries(request.headers)) {
+      if (key.toLowerCase() === name && value !== undefined) return value;
+    }
+  }
+  return undefined;
+};
+
 const eventOf = (
   envelope: Envelope,
   data: typeof DataSchema.Type,
   context: ParseContext,
 ): ProviderEvent[] => {
-  const atMs = envelope.timestamp ?? data.created_at;
+  const atMs = envelope.timestamp ?? data.updated_at ?? data.created_at;
   if (atMs === undefined || !Number.isFinite(atMs)) return [];
 
   const dataId = data.id;
   if (dataId === undefined) return [];
+
+  const occurrence =
+    headerValue(context.request, "svix-id", "webhook-id") ??
+    (data.updated_at ?? data.created_at ?? envelope.timestamp)?.toString();
+  if (occurrence === undefined) return [];
 
   const neutral = NEUTRAL_TYPE[envelope.type] ?? "provider_event";
   const kind = isSignupEventType(neutral) ? "signup" : undefined;
@@ -76,8 +97,9 @@ const eventOf = (
 
   return [
     {
-      // The provider id is hashed so the event id never carries a raw identifier.
-      id: `clerk_${envelope.type}_${context.hashUser(dataId)}`,
+      // The Svix message id is stable across retries and unique per delivery.
+      // The fallback timestamp keeps custom senders idempotent too.
+      id: `clerk_${envelope.type}_${occurrence}`,
       provider: "clerk",
       tenant: "",
       type: neutral,

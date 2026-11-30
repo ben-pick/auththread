@@ -51,6 +51,8 @@ export interface Feed<Settings = unknown> {
 
 export interface ParseContext {
   readonly hashUser: (value: string) => string;
+  /** The verified request. Adapters can use provider headers for stable event ids. */
+  readonly request?: FeedRequest;
 }
 
 export interface ConfigSnapshot {

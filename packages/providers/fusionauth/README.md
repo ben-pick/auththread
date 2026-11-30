@@ -19,7 +19,10 @@ pnpm add @auththread/fusionauth
 ## Feed setup
 
 Mount the feed at `/v1/providers/fusionauth/webhook` and point FusionAuth's webhook at that
-URL. Verify with either option:
+URL. The stitcher authenticates the request with the tenant API key before it verifies the
+FusionAuth signature. Send the key as `Authorization: Bearer <key>` or
+`x-auththread-key: <key>`. FusionAuth custom headers can carry it directly. Verify with
+either option:
 
 - **Shared header**: set `feedSecret` and send it in the `x-auththread-feed-secret` header
   (FusionAuth custom headers are supported).

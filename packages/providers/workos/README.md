@@ -35,6 +35,11 @@ Mount the feed under the adapter id at:
 POST /v1/providers/workos/webhook
 ```
 
+The stitcher authenticates the request with the tenant API key before it verifies the WorkOS
+signature. Send the key as `Authorization: Bearer <key>` or `x-auththread-key: <key>`. WorkOS
+webhook endpoints cannot add that header, so put a relay in front that adds it and forwards
+the raw body and the `WorkOS-Signature` header unchanged.
+
 Create the endpoint in the WorkOS dashboard with the same URL, and configure the
 endpoint secret it shows as `feedSecret`. The adapter verifies
 `WorkOS-Signature: t=<unix_ms>, v1=<hex HMAC-SHA256>` over

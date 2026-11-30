@@ -120,7 +120,7 @@ describe("parseClerkWebhook", () => {
       const [event] = yield* parseClerkWebhook(sessionCreated(), { hashUser });
 
       expect(event).toMatchObject({
-        id: `clerk_session.created_${hashUser("sess_2session")}`,
+        id: "clerk_session.created_1763000000000",
         provider: "clerk",
         type: "login_success",
         atMs: 1_763_000_000_000,
@@ -142,11 +142,40 @@ describe("parseClerkWebhook", () => {
     Effect.gen(function* () {
       const [event] = yield* parseClerkWebhook(userCreated(), { hashUser });
 
-      expect(event?.id).toBe(`clerk_user.created_${hashUser("user_2signup")}`);
+      expect(event?.id).toBe("clerk_user.created_1763000010000");
       expect(event?.type).toBe("signup_success");
       expect(event?.hints.userHash).toBe("u_12");
       expect(event?.attributes["auth.user.hash"]).toBe("u_12");
       expect(event?.attributes["auth.journey.kind"]).toBe("signup");
+    }),
+  );
+
+  it.effect("uses the Svix message id so two updates do not collide", () =>
+    Effect.gen(function* () {
+      const updated = (updatedAt: number) => ({
+        object: "event",
+        type: "user.updated",
+        timestamp: updatedAt,
+        data: {
+          id: "user_2signup",
+          object: "user",
+          created_at: 1,
+          updated_at: updatedAt,
+        },
+      });
+      const parse = (updatedAt: number, id: string) =>
+        parseClerkWebhook(updated(updatedAt), {
+          hashUser,
+          request: { headers: { "svix-id": id }, body: "" },
+        });
+
+      const [first] = yield* parse(1, "msg_1");
+      const [second] = yield* parse(2, "msg_2");
+      const [retry] = yield* parse(1, "msg_1");
+
+      expect(first?.id).toBe("clerk_user.updated_msg_1");
+      expect(second?.id).toBe("clerk_user.updated_msg_2");
+      expect(retry?.id).toBe(first?.id);
     }),
   );
 

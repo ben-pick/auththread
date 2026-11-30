@@ -113,6 +113,8 @@ const initialState: State = {
 const MAX_BODY_BYTES = 256 * 1024;
 const MAX_PENDING = 200;
 const MAX_PENDING_BYTES = 1024 * 1024;
+/** Preserve the exact text, including a BOM, and reject invalid UTF-8. */
+const UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 const CORS: Record<string, string> = {
   "access-control-allow-origin": "*",
@@ -272,7 +274,10 @@ const readBody = (request: Request): Effect.Effect<string, BadRequest> =>
       merged.set(chunk, offset);
       offset += chunk.byteLength;
     }
-    return new TextDecoder().decode(merged);
+    return yield* Effect.try({
+      try: () => UTF8.decode(merged),
+      catch: () => new BadRequest({ message: "body is not valid UTF-8" }),
+    });
   });
 
 const parseJsonText = (text: string): Effect.Effect<unknown, BadRequest> =>
@@ -914,6 +919,7 @@ const makeStitcher = (
           const body = yield* parseJsonText(raw);
           const events = yield* feed.parse(body, {
             hashUser: (value) => hashUser(value, tenant.salt),
+            request: { headers, body: raw },
           });
           for (const event of events) yield* ingestEvent(event, tenant);
           return json({ accepted: events.length }, 202);

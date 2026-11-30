@@ -15,8 +15,8 @@ enforced-by:
 ## Outcome
 
 - `FeedRequest` carries `{ headers, body }`. `body` is the exact request text.
-- The stitcher reads the body once and passes the same string to `Feed.verify` and then to
-  `Feed.parse`, which receives the decoded JSON value.
+- The stitcher reads the body once, passes the exact string to `Feed.verify`, then decodes
+  the JSON once and passes the value to `Feed.parse`.
 - `@auththread/adapter-kit` exports `verifyStandardWebhook` for Svix and Standard Webhooks
   senders, plus HMAC, base64 and constant-time helpers for provider-specific schemes.
 - Clerk uses the shared verifier. WorkOS and FusionAuth implement their own scheme in their
@@ -26,7 +26,10 @@ enforced-by:
 
 - A feed that signs the payload must verify `request.body`. It must not parse and
   re-serialise the JSON first, because the signature covers the exact bytes.
-- `Feed.parse` owns JSON decoding and schema validation. It never verifies a signature.
+- `Feed.parse` owns schema validation. It never decodes JSON text and never verifies a
+  signature.
+- `ParseContext.request` carries the verified request when an adapter needs a provider
+  header, such as the Svix message id.
 - A verifier fails closed when its secret or key is missing, malformed or empty.
 - Provider-specific signature formats live in the provider package. Only schemes shared by
   several providers belong in `adapter-kit`.
