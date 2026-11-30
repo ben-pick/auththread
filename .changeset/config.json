@@ -6,6 +6,7 @@
     [
       "@auththread/schema",
       "@auththread/otlp",
+      "@auththread/config",
       "@auththread/adapter-kit",
       "@auththread/stitcher",
       "@auththread/browser",

@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@auththread/adapter-kit": "workspace:^",
+    "@auththread/config": "workspace:^",
     "@auththread/schema": "workspace:^",
     "@auththread/stitcher": "workspace:^",
     "effect": "catalog:"

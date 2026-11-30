@@ -21,7 +21,7 @@ actionlint and the agent file checks. The suite is green and `pnpm boundaries` i
   journeys.
 - **Redaction.** Tests cover secret keys, hashed identifiers, missing salt, email and JWT
   stripping, and assert raw identifiers never reach a sink.
-- **Publishable packages.** `pnpm build` emits `dist` JavaScript and declarations for every public package. `pnpm pack:check` packs all 15 public packages, rejects test files, source files, `workspace:`/`catalog:` protocols and `.ts` declaration imports, and runs `publint`.
+- **Publishable packages.** `pnpm build` emits `dist` JavaScript and declarations for every public package. `pnpm pack:check` packs all 16 public packages, rejects test files, source files, `workspace:`/`catalog:` protocols and `.ts` declaration imports, and runs `publint`.
 - **Server config boundary.** `apps/server` loads env through Effect Config and Schema, validates numeric ranges, JSON headers and all-or-nothing webhook/S3 groups, and fails before the HTTP server starts.
 - **Node image.** The Dockerfile builds a bundled ESM server, runs as a non-root user, and answers `/healthz`. The CI container job builds the image and smokes it.
 - **Deployment and local artifacts.** `examples/local-compose` and `templates/cloudflare-worker` carry the local demo and Cloudflare contracts. `pnpm template:check` verifies the Worker template contract and typechecks it against the workspace API.
@@ -34,6 +34,13 @@ actionlint and the agent file checks. The suite is green and `pnpm boundaries` i
   uploads that markdown and a separate no-checkout job posts one sticky comment; the report is
   informational and the budget gate stays in `pnpm check`. BundleMon was not adopted; see
   [ADR-0011](decisions/0011-bundle-size-pr-report.md).
+- **Config drift.** `@auththread/config` tests the deterministic digest, the versioned
+  change set, the append/latest memory store and the runner's baseline, drift, failure and
+  at-least-once behaviour. SQLite and Durable Object stores test append/latest, restart
+  persistence and corrupt-payload failures. The Auth0 adapter tests checkpoint and page
+  pagination, the settings allowlist, certificate fingerprints and a missing
+  `read:connections_options` scope against a stubbed Management API. Provider conformance
+  requires a config fixture and a non-empty `configChange` fixture with the exact codes.
 - **Provider conformance.** OIDC and Auth0 pass `runProviderConformance` against recorded
   payloads, including an adapter that must fail.
 - **Schema derivation.** `pnpm schema:check` regenerates `wide-event-2.json` from the private
@@ -85,8 +92,9 @@ actionlint and the agent file checks. The suite is green and `pnpm boundaries` i
   not. Run one replica per database until the Redis buffer exists.
 - **Community provider rows and Redis, Postgres, D1, Lambda and Kubernetes runtimes are not
   implemented.** They are listed as future work in `PLAN.md`, not claimed as shipped.
-- **Auth0 Management API config fetch has no integration test.** It is typed and compiled,
-  but nothing calls a real tenant. It is optional at runtime.
+- **Auth0 Management API config drift has no real tenant call.** It is typed, compiled and
+  covered by stubbed pagination, normalisation and conformance fixtures, but nothing calls a
+  real tenant. It is optional at runtime.
 
 ## Review fixes
 

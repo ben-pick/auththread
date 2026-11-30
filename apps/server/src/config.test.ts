@@ -43,6 +43,52 @@ describe("loadServerConfig", () => {
     expect(config.otlp).toBeUndefined();
     expect(config.webhook).toBeUndefined();
     expect(config.s3).toBeUndefined();
+    expect(config.drift).toBeUndefined();
+  });
+
+  it("enables config drift only with a SQLite ledger", async () => {
+    const config = await run({
+      AUTHTHREAD_DRIFT: "true",
+      AUTHTHREAD_DB: "/tmp/auththread.db",
+    });
+    expect(config.drift).toEqual({ intervalMs: 900000, timeoutMs: 60000 });
+
+    const custom = await run({
+      AUTHTHREAD_DRIFT: "true",
+      AUTHTHREAD_DB: "/tmp/auththread.db",
+      AUTHTHREAD_DRIFT_INTERVAL_MS: "120000",
+      AUTHTHREAD_DRIFT_TIMEOUT_MS: "5000",
+    });
+    expect(custom.drift).toEqual({ intervalMs: 120000, timeoutMs: 5000 });
+  });
+
+  it("rejects drift without a durable ledger or without the flag", async () => {
+    await expect(run({ AUTHTHREAD_DRIFT: "true" })).rejects.toThrow(
+      /AUTHTHREAD_DRIFT needs AUTHTHREAD_DB/,
+    );
+    await expect(
+      run({ AUTHTHREAD_DRIFT_INTERVAL_MS: "120000" }),
+    ).rejects.toThrow(/AUTHTHREAD_DRIFT_INTERVAL_MS requires AUTHTHREAD_DRIFT/);
+    await expect(run({ AUTHTHREAD_DRIFT_TIMEOUT_MS: "5000" })).rejects.toThrow(
+      /AUTHTHREAD_DRIFT_TIMEOUT_MS requires AUTHTHREAD_DRIFT/,
+    );
+  });
+
+  it("rejects drift intervals below the minimum", async () => {
+    await expect(
+      run({
+        AUTHTHREAD_DRIFT: "true",
+        AUTHTHREAD_DB: "/tmp/auththread.db",
+        AUTHTHREAD_DRIFT_INTERVAL_MS: "1000",
+      }),
+    ).rejects.toThrow(/AUTHTHREAD_DRIFT_INTERVAL_MS must be between 60000/);
+    await expect(
+      run({
+        AUTHTHREAD_DRIFT: "true",
+        AUTHTHREAD_DB: "/tmp/auththread.db",
+        AUTHTHREAD_DRIFT_TIMEOUT_MS: "10",
+      }),
+    ).rejects.toThrow(/AUTHTHREAD_DRIFT_TIMEOUT_MS must be between 1000/);
   });
 
   it("parses typed timings, storage and sampling", async () => {

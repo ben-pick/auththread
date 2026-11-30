@@ -50,7 +50,10 @@ stored. Use `apiKeyHash` when the platform can compute the hash before deploy.
 | Variable | Required | Default | Meaning |
 | --- | --- | --- | --- |
 | `AUTHTHREAD_CONFIG` | yes | `/etc/auththread/config.json` | Path to the tenant JSON file. |
-| `AUTHTHREAD_DB` | no | memory | SQLite path. Set it for restart recovery. |
+| `AUTHTHREAD_DB` | no | memory | SQLite path. Set it for restart recovery and config drift. |
+| `AUTHTHREAD_DRIFT` | no | `false` | Run provider config drift. Needs `AUTHTHREAD_DB`. |
+| `AUTHTHREAD_DRIFT_INTERVAL_MS` | no | `900000` | Drift interval, minimum `60000`. |
+| `AUTHTHREAD_DRIFT_TIMEOUT_MS` | no | `60000` | Budget for each provider, store and callback call, minimum `1000`. Each Auth0 request also has a 15 second abort. |
 | `AUTHTHREAD_QUIET_MS` | no | `600000` | Finalise a journey after this quiet period. |
 | `AUTHTHREAD_CORRELATION_WINDOW_MS` | no | `120000` | Hint/transaction join window. |
 | `AUTHTHREAD_TTL_MS` | no | `7200000` | Prune items older than this. |
@@ -70,7 +73,9 @@ stored. Use `apiKeyHash` when the platform can compute the hash before deploy.
 | `AUTHTHREAD_S3_PREFIX` | no | `auththread` | Object key prefix. |
 
 Cloudflare uses the same tenant JSON in the `AUTHTHREAD_TENANTS` secret, plus
-the `JOURNEY` Durable Object binding.
+the `JOURNEY` and `CONFIG` Durable Object bindings. A cron trigger runs config
+drift; the ledger is append-only Durable Object storage, one object per tenant.
+No KV namespace and no extra secret are needed.
 
 ## Storage and lifecycle
 

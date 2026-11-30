@@ -42,7 +42,33 @@ missing. Export the Effect adapter at the package root and any browser helper fr
 `correlate` returns `{ kind: "exact", traceId }` only when the payload really carries the
 trace ID. Otherwise return hints. `classify` maps vendor error codes to `auth.error.code`.
 
-## 5. Prove it
+## 5. Fetch a config snapshot
+
+Declare the `config` capability only when `fetchConfig` returns a sealed snapshot. The
+neutral shape lives in `@auththread/config`; adapter-kit re-exports the provider-facing
+pieces:
+
+```ts
+interface ConfigSnapshot {
+  version: "1";
+  provider: string;
+  fetchedAt: number;
+  hash: string;
+  connections: readonly ConnectionConfig[];
+  hooks: readonly HookConfig[];
+}
+```
+
+Normalise untrusted provider data into `connections` and `hooks`, then call
+`sealConfigSnapshot(content, fetchedAt)`. Key connections by id and hooks by a stable id.
+Use an explicit settings allowlist: a denylist leaks keys such as `decryptionKey`. A
+certificate field is only a fingerprint over the normalised certificate body.
+
+Conformance validates the snapshot shape, not the network. The adapter package must also
+have a test that calls `fetchConfig` against a recorded Management API payload and asserts
+the sealed snapshot, as `packages/providers/auth0/src/config.test.ts` does.
+
+## 6. Prove it
 
 Add recorded, redacted payloads and a test in your package:
 
@@ -52,7 +78,8 @@ expect(report.failures).toEqual([]);
 ```
 
 Include the exact and hint cases, one invalid request, and the PII strings that must not
-survive. Add an example with Docker compose where possible, then add a row to the README
-matrix.
+survive. A `config` adapter also needs a `config` fixture and a `configChange` fixture with
+the exact change codes the diff must produce. Add an example with Docker compose where
+possible, then add a row to the README matrix.
 
 Adapters without a maintainer for 90 days move to experimental.

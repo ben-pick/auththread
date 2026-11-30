@@ -2,3 +2,5 @@ AUTHTHREAD_TENANTS={"tenants":[{"tenant":"demo","provider":"oidc","apiKey":"at_r
 # OTLP_ENDPOINT=https://otlp.example.com/v1/traces
 # OTLP_HEADERS={"authorization":"Bearer ..."}
 # AUTHTHREAD_QUIET_MS=600000
+# The cron trigger and CONFIG Durable Object need no extra secret.
+# Auth0 Management API scopes: read:connections, read:connections_options, read:actions

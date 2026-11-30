@@ -43,5 +43,21 @@ Use a custom domain if you later add the Auth0 Universal Login page snippet.
 The Worker surface is `/v1/spans`, `/v1/compact-spans`, `/v1/events` and
 `/v1/providers/<provider>/...`.
 
+## Config drift
+
+The Worker runs a cron trigger every 15 minutes. It fetches Auth0 connections
+and Actions, compares them with the last snapshot in a `ConfigDurableObject`
+named after the tenant, and logs each change. There is no KV namespace and no
+extra secret: the ledger lives in the object storage and the tenant secret
+already carries the provider settings.
+
+The Auth0 Management API token needs `read:connections`,
+`read:connections_options` and `read:actions`. A tenant whose provider has no
+`fetchConfig` is skipped; an unknown provider fails that tenant without
+stopping the others.
+
+A large tenant list needs a Queue or Workflow, because a scheduled invocation
+has a wall-clock limit. The template uses concurrency 1 for that reason.
+
 Do not use a monorepo root for the Deploy button: Cloudflare requires the
 target subdirectory to be self-contained. This template is.

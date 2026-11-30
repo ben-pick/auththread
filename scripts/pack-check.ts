@@ -25,6 +25,10 @@ const packages: readonly PublicPackage[] = [
     required: ["dist/index.js", "dist/index.d.ts"],
   },
   {
+    directory: "packages/core/config",
+    required: ["dist/index.js", "dist/index.d.ts"],
+  },
+  {
     directory: "packages/core/adapter-kit",
     required: ["dist/index.js", "dist/index.d.ts"],
   },

@@ -90,7 +90,7 @@ file is provided but has not been run in CI yet.
 | Provider | Level | Status | Notes |
 | --- | --- | --- | --- |
 | Generic OIDC | L1 | **shipped** | Any OIDC or OAuth 2.0 provider |
-| Auth0 | L1 to L5 | **shipped** | Browser params, Log Streams, Actions, page snippet, config fetch |
+| Auth0 | L1 to L5 | **shipped** | Browser params, Log Streams, Actions, page snippet, config drift |
 | Keycloak deep | L2, L4 | planned | Admin API events and login theme |
 | Cognito, Okta, Supabase, Clerk, WorkOS, Firebase | L1, plus native hooks where available | community | Conformance defines done |
 
@@ -133,7 +133,7 @@ The object store is readable by analytics engines without a pipeline.
 | L2 | `event-feed` | Provider events joined to the journey |
 | L3 | `hooks` | Per-hook spans: duration, decision, errors |
 | L4 | `hosted-page` | Per-screen stages, timing, retry, abandonment, passkey and delegation |
-| L5 | `config` | Hook and config versions for change tracking |
+| L5 | `config` | Connection, signing-certificate and hook versions for change tracking |
 
 A provider is supported at a level only when its conformance suite is green.
 
@@ -197,7 +197,7 @@ the stitcher agree without a round trip.
 
 ## Packages
 
-All 15 public packages are published to npm together on one fixed version train. The badge
+All 16 public packages are published to npm together on one fixed version train. The badge
 shows the current published version; the source link points at its workspace directory.
 Release notes are in [GitHub Releases](https://github.com/ben-pick/auththread/releases).
 
@@ -211,6 +211,7 @@ pnpm add @auththread/browser @auththread/auth0
 | --- | --- | --- | --- |
 | [`@auththread/schema`](https://www.npmjs.com/package/@auththread/schema) | [![npm](https://img.shields.io/npm/v/%40auththread%2Fschema?style=flat-square)](https://www.npmjs.com/package/@auththread/schema) | [`packages/core/schema`](packages/core/schema) | Neutral attributes, redaction, ids, journey and wide event |
 | [`@auththread/otlp`](https://www.npmjs.com/package/@auththread/otlp) | [![npm](https://img.shields.io/npm/v/%40auththread%2Fotlp?style=flat-square)](https://www.npmjs.com/package/@auththread/otlp) | [`packages/core/otlp`](packages/core/otlp) | OTLP/HTTP JSON encoder and exporters |
+| [`@auththread/config`](https://www.npmjs.com/package/@auththread/config) | [![npm](https://img.shields.io/npm/v/%40auththread%2Fconfig?style=flat-square)](https://www.npmjs.com/package/@auththread/config) | [`packages/core/config`](packages/core/config) | Neutral config snapshots, digests, diff and the drift runner |
 | [`@auththread/adapter-kit`](https://www.npmjs.com/package/@auththread/adapter-kit) | [![npm](https://img.shields.io/npm/v/%40auththread%2Fadapter-kit?style=flat-square)](https://www.npmjs.com/package/@auththread/adapter-kit) | [`packages/core/adapter-kit`](packages/core/adapter-kit) | Effect contracts, memory layers, conformance suites, corpus |
 | [`@auththread/stitcher`](https://www.npmjs.com/package/@auththread/stitcher) | [![npm](https://img.shields.io/npm/v/%40auththread%2Fstitcher?style=flat-square)](https://www.npmjs.com/package/@auththread/stitcher) | [`packages/core/stitcher`](packages/core/stitcher) | `Stitcher` service, Effect HTTP routes and the join |
 | [`@auththread/sdk`](https://www.npmjs.com/package/@auththread/sdk) | [![npm](https://img.shields.io/npm/v/%40auththread%2Fsdk?style=flat-square)](https://www.npmjs.com/package/@auththread/sdk) | [`packages/sdk`](packages/sdk) | Effect server SDK facade: neutral core, `./node`, `./cloudflare` |

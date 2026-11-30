@@ -362,7 +362,14 @@ Capabilities `browser`, `event-feed`, `hooks`, `hosted-page`, `config`.
 - Page snippet captures screen timing, submit/retry counts, abandonment, visibility, passkey
   results and UI errors from a template-rendered meta tag. It sends the raw Auth0 screen name;
   the adapter maps it to a neutral stage and method in the stitcher.
-- `fetchConfig` reads Actions from the Management API.
+- `fetchConfig` reads connections and Actions from the Management API with
+  checkpoint and page pagination. It normalises strategies, domains, signing
+  certificates, claims and a safe settings allowlist. The versioned
+  `ConfigSnapshot`, `configDigest` and `diffConfig` live in
+  `@auththread/config`; the adapter only normalises provider data.
+- Config drift runs outside the login path: Node schedules it in the server
+  process against SQLite, Cloudflare runs it from a Worker cron with one config
+  Durable Object per tenant.
 
 Known gaps, documented in the page README and the adapter: page templates need a custom
 domain, ACUL without `use_page_template` has no Liquid context, reset pages reject `ext-`
@@ -382,7 +389,7 @@ Four suites. Each returns a report with every failure instead of throwing on the
 
 | Suite | What it proves |
 | --- | --- |
-| `runProviderConformance` | Feed parsing, verification fails closed, exact and hint correlation, PII absent, classification |
+| `runProviderConformance` | Feed parsing, verification fails closed, exact and hint correlation, PII absent, classification, config fixture and change set |
 | `runRuntimeConformance` | Append and read, duplicate collapse, concurrent appends, hint windows, timer ordering, cancel, prune, delete |
 | `runSinkConformance` | Deterministic render, schema shape, sampling, no PII, stable idempotency key, write twice |
 | `runEndToEndConformance` | Ordered versus reversed, duplicated and delayed delivery gives identical batches |
@@ -400,7 +407,7 @@ ship, not for the whole matrix.
 ## 13. Repository and module boundaries
 
 ```
-packages/core/{schema,otlp,adapter-kit,browser,stitcher}
+packages/core/{schema,otlp,config,adapter-kit,browser,stitcher}
 packages/providers/{oidc,auth0}
 packages/runtimes/{node,cloudflare}
 packages/sinks/{otlp,wide-event,webhook,object-store}

@@ -10,6 +10,12 @@ import {
   type SchedulerService,
   StorageError,
 } from "@auththread/adapter-kit";
+import {
+  ConfigSnapshotSchema,
+  ConfigStore,
+  ConfigStoreError,
+  type ConfigStoreService,
+} from "@auththread/config";
 import type { CorrelationHints, TraceId } from "@auththread/schema";
 import { decodeJourneyItem } from "@auththread/stitcher";
 import {
@@ -38,10 +44,11 @@ export interface SQLiteStoreOptions {
 export interface SQLiteStore {
   readonly buffer: JourneyBufferService;
   readonly scheduler: SchedulerService;
+  readonly config: ConfigStoreService;
   readonly close: Effect.Effect<void>;
 }
 
-const SCHEMA = `
+const SCHEMA_V1 = `
 CREATE TABLE IF NOT EXISTS items (
   trace_id TEXT NOT NULL,
   item_id TEXT NOT NULL,
@@ -79,6 +86,43 @@ CREATE TABLE IF NOT EXISTS trace_owners (
   tenant TEXT NOT NULL
 );
 `;
+
+const SCHEMA_V2 = `
+CREATE TABLE IF NOT EXISTS config_snapshots (
+  tenant TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  fetched_at INTEGER NOT NULL,
+  hash TEXT NOT NULL,
+  payload TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS config_snapshots_latest
+  ON config_snapshots(tenant, provider, seq DESC);
+`;
+
+/**
+ * Numbered migrations, per ADR-0009. An older database has user_version 0 and
+ * all five V1 tables, so the V1 script is a no-op there and V2 adds the ledger.
+ */
+const migrate = (database: DatabaseSync): void => {
+  const row = database.prepare("PRAGMA user_version").get() as
+    | { user_version?: number }
+    | undefined;
+  const version = row?.user_version ?? 0;
+
+  if (version < 1) {
+    database.exec("BEGIN IMMEDIATE");
+    database.exec(SCHEMA_V1);
+    database.exec("PRAGMA user_version = 1");
+    database.exec("COMMIT");
+  }
+  if (version < 2) {
+    database.exec("BEGIN IMMEDIATE");
+    database.exec(SCHEMA_V2);
+    database.exec("PRAGMA user_version = 2");
+    database.exec("COMMIT");
+  }
+};
 
 const stringValue = (value: unknown): string | undefined =>
   Option.getOrUndefined(Schema.decodeUnknownOption(Schema.String)(value));
@@ -124,7 +168,7 @@ export const createSQLiteStore = (
           database.exec("PRAGMA journal_mode = WAL;");
           database.exec("PRAGMA synchronous = NORMAL;");
           database.exec("PRAGMA busy_timeout = 5000;");
-          database.exec(SCHEMA);
+          migrate(database);
           return database;
         },
         catch: (cause) => fail("open", cause),
@@ -197,6 +241,12 @@ export const createSQLiteStore = (
     );
     const deadlineDelete = db.prepare(
       "DELETE FROM deadlines WHERE trace_id = ?",
+    );
+    const configLatest = db.prepare(
+      "SELECT payload FROM config_snapshots WHERE tenant = ? AND provider = ? ORDER BY seq DESC LIMIT 1",
+    );
+    const configAppend = db.prepare(
+      "INSERT INTO config_snapshots (tenant, provider, fetched_at, hash, payload) VALUES (?, ?, ?, ?, ?)",
     );
 
     yield* Effect.try({
@@ -405,6 +455,47 @@ export const createSQLiteStore = (
       runDue,
     };
 
+    const config: ConfigStoreService = {
+      latest: (tenant, provider) =>
+        Effect.gen(function* () {
+          const row = yield* transaction("config.latest", () => {
+            return configLatest.get(tenant, provider) as
+              | { payload: string }
+              | undefined;
+          }).pipe(
+            Effect.mapError(
+              (cause) => new ConfigStoreError({ operation: "latest", cause }),
+            ),
+          );
+          if (row === undefined) return Option.none();
+          const decoded = yield* Effect.fromResult(
+            Schema.decodeUnknownResult(
+              Schema.fromJsonString(ConfigSnapshotSchema),
+            )(row.payload),
+          ).pipe(
+            Effect.mapError(
+              (cause) => new ConfigStoreError({ operation: "latest", cause }),
+            ),
+          );
+          return Option.some(decoded);
+        }),
+      append: (tenant, provider, snapshot) =>
+        transaction("config.append", () => {
+          configAppend.run(
+            tenant,
+            provider,
+            snapshot.fetchedAt,
+            snapshot.hash,
+            JSON.stringify(snapshot),
+          );
+        }).pipe(
+          Effect.mapError(
+            (cause) => new ConfigStoreError({ operation: "append", cause }),
+          ),
+          Effect.asVoid,
+        ),
+    };
+
     if (options.autoStart !== false) {
       yield* Effect.forever(
         Effect.andThen(
@@ -425,6 +516,7 @@ export const createSQLiteStore = (
     return {
       buffer,
       scheduler,
+      config,
       close: Effect.sync(() => {
         if (closed) return;
         closed = true;
@@ -435,11 +527,12 @@ export const createSQLiteStore = (
 
 export const sqliteStoreLayer = (
   options: SQLiteStoreOptions,
-): Layer.Layer<JourneyBuffer | Scheduler, StorageError> =>
+): Layer.Layer<JourneyBuffer | Scheduler | ConfigStore, StorageError> =>
   Layer.effectContext(
     Effect.map(createSQLiteStore(options), (store) =>
       Context.make(JourneyBuffer, store.buffer).pipe(
         Context.add(Scheduler, store.scheduler),
+        Context.add(ConfigStore, store.config),
       ),
     ),
   );

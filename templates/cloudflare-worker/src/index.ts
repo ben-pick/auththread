@@ -8,6 +8,12 @@ import { oidcAdapter } from "@auththread/oidc";
 import { createOtlpExporter } from "@auththread/otlp";
 import { sha256Hex } from "@auththread/schema";
 import {
+  type ConfigDrift,
+  type ConfigDriftFailure,
+  type ConfigSource,
+  ConfigStore,
+  type ConfigTarget,
+  checkConfigDrift,
   DEFAULT_SAMPLING,
   type SamplingPolicy,
   type Sink,
@@ -15,6 +21,8 @@ import {
   type TenantSettings,
 } from "@auththread/sdk";
 import {
+  createConfigDurableObject,
+  createDurableObjectConfigClient,
   createJourneyDurableObject,
   createKeyDirectory,
   type JourneyDurableObjectInstance,
@@ -22,7 +30,7 @@ import {
 } from "@auththread/sdk/cloudflare";
 import { createOtlpSink } from "@auththread/sink-otlp";
 import { createWideEventSink } from "@auththread/sink-wide-event";
-import { Effect, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 
 const TenantSchema = Schema.Struct({
   tenant: Schema.String.check(Schema.isMinLength(1)),
@@ -42,6 +50,7 @@ const HeadersSchema = Schema.fromJsonString(
 
 export interface Env {
   readonly JOURNEY: DurableObjectNamespace;
+  readonly CONFIG: DurableObjectNamespace;
   readonly AUTHTHREAD_TENANTS: string;
   readonly AUTHTHREAD_QUIET_MS?: string;
   readonly AUTHTHREAD_SAMPLE_SUCCESS?: string;
@@ -132,6 +141,10 @@ export class JourneyDurableObject extends DurableObject<Env> {
   }
 }
 
+const ConfigObject = createConfigDurableObject();
+
+export class ConfigDurableObject extends ConfigObject {}
+
 const CORS: Record<string, string> = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "POST, OPTIONS",
@@ -161,6 +174,39 @@ const directoryFor = (source: string): Effect.Effect<KeyDirectory, unknown> =>
     cached = { sourceHash, directory };
     return directory;
   });
+
+const driftSources: readonly ConfigSource<unknown>[] = [
+  oidcAdapter,
+  auth0Adapter,
+];
+
+const onConfigDrift = (drift: ConfigDrift): Effect.Effect<void> =>
+  Effect.logInfo(
+    JSON.stringify({
+      message: "auththread config drift",
+      tenant: drift.tenant,
+      provider: drift.provider,
+      changes: drift.changes.map((change) => ({
+        code: change.code,
+        target: change.target,
+        ...(change.field === undefined ? {} : { field: change.field }),
+      })),
+    }),
+  );
+
+const onConfigDriftError = (failure: ConfigDriftFailure): Effect.Effect<void> =>
+  Effect.logError(
+    JSON.stringify({
+      message: "auththread config drift failed",
+      tenant: failure.tenant,
+      provider: failure.provider,
+      operation: failure.operation,
+      error:
+        failure.error instanceof Error
+          ? failure.error.message
+          : String(failure.error),
+    }),
+  );
 
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
@@ -196,6 +242,54 @@ export default {
             ),
           ),
         );
+      }),
+    );
+  },
+
+  scheduled(
+    _controller: ScheduledController,
+    env: Env,
+    ctx: ExecutionContext,
+  ): void {
+    const decoded = configFor(env.AUTHTHREAD_TENANTS);
+    if (decoded._tag === "Failure") {
+      ctx.waitUntil(
+        Effect.runPromise(
+          Effect.logError(
+            JSON.stringify({
+              message: "invalid AUTHTHREAD_TENANTS",
+              error: decoded.failure.message,
+            }),
+          ),
+        ),
+      );
+      return;
+    }
+
+    const targets: readonly ConfigTarget<unknown>[] =
+      decoded.success.tenants.map((tenant) => ({
+        tenant: tenant.tenant,
+        provider: tenant.provider,
+        settings: tenant.providerSettings ?? {},
+      }));
+
+    const run = checkConfigDrift({
+      targets,
+      sources: driftSources,
+      // One object per tenant and one request at a time. A large tenant list
+      // needs a Queue or Workflow because a scheduled invocation has a wall-clock limit.
+      concurrency: 1,
+      onDrift: onConfigDrift,
+      onError: onConfigDriftError,
+    }).pipe(
+      Effect.provide(
+        Layer.succeed(ConfigStore, createDurableObjectConfigClient(env.CONFIG)),
+      ),
+    );
+
+    ctx.waitUntil(
+      Effect.runPromise(run).catch((error) => {
+        console.error("auththread config drift job failed", error);
       }),
     );
   },

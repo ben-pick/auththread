@@ -9,13 +9,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@auththread/auth0": "^0.1.0",
-    "@auththread/oidc": "^0.1.0",
-    "@auththread/otlp": "^0.1.0",
-    "@auththread/schema": "^0.1.0",
-    "@auththread/sdk": "^0.1.0",
-    "@auththread/sink-otlp": "^0.1.0",
-    "@auththread/sink-wide-event": "^0.1.0",
+    "@auththread/auth0": "^0.3.0",
+    "@auththread/oidc": "^0.3.0",
+    "@auththread/otlp": "^0.3.0",
+    "@auththread/schema": "^0.3.0",
+    "@auththread/sdk": "^0.3.0",
+    "@auththread/sink-otlp": "^0.3.0",
+    "@auththread/sink-wide-event": "^0.3.0",
     "effect": "^4.1.2"
   },
   "devDependencies": {

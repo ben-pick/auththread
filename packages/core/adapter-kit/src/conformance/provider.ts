@@ -1,9 +1,17 @@
 import {
+  type ConfigChangeCode,
+  type ConfigSnapshot,
+  ConfigSnapshotSchema,
+  configDigest,
+  diffConfig,
+} from "@auththread/config";
+import {
+  compareStrings,
   type Outcome,
   type ProviderEvent,
   parseTraceId,
 } from "@auththread/schema";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import type { FeedError } from "../errors.ts";
 import type { FeedRequest, ProviderAdapter } from "../provider.ts";
 import type { ConformanceReport } from "./report.ts";
@@ -27,6 +35,17 @@ export interface ProviderConformanceFixtures<Settings = unknown> {
   /** Events whose feed item carries the trace ID exactly. */
   readonly exact: readonly ProviderEvent[];
   readonly hints: readonly ProviderEvent[];
+  /**
+   * Required when the adapter declares the config capability. The fixture
+   * proves the shape; the adapter package must also test fetchConfig against
+   * recorded provider payloads.
+   */
+  readonly config?: ConfigSnapshot;
+  /** A second snapshot that must produce exactly these change codes. */
+  readonly configChange?: {
+    readonly after: ConfigSnapshot;
+    readonly codes: readonly ConfigChangeCode[];
+  };
 }
 
 export const runProviderConformance = <Settings>(
@@ -161,6 +180,109 @@ export const runProviderConformance = <Settings>(
         adapter.fetchConfig !== undefined,
         "config capability without fetchConfig",
       );
+      result.check(
+        fixtures.config !== undefined,
+        "config capability without a config fixture",
+      );
+
+      if (fixtures.config !== undefined) {
+        const decoded = Schema.decodeUnknownResult(ConfigSnapshotSchema)(
+          fixtures.config,
+        );
+        result.check(
+          decoded._tag === "Success",
+          decoded._tag === "Failure"
+            ? `config fixture is invalid: ${decoded.failure.message}`
+            : "config fixture is invalid",
+        );
+
+        if (decoded._tag === "Success") {
+          const config = decoded.success;
+          result.check(
+            config.provider === adapter.id,
+            `config fixture claims provider ${config.provider}, expected ${adapter.id}`,
+          );
+          result.check(
+            Number.isFinite(config.fetchedAt),
+            "config fixture fetchedAt is not finite",
+          );
+          result.check(
+            config.hash === configDigest(config),
+            "config fixture hash does not match configDigest",
+          );
+          result.check(
+            config.connections.length > 0,
+            "config fixture needs at least one connection",
+          );
+          result.check(
+            new Set(config.connections.map((connection) => connection.id))
+              .size === config.connections.length,
+            "config fixture has duplicate connection ids",
+          );
+          result.check(
+            new Set(config.hooks.map((hook) => hook.id)).size ===
+              config.hooks.length,
+            "config fixture has duplicate hook ids",
+          );
+          result.check(
+            diffConfig(config, config).length === 0,
+            "config fixture does not diff cleanly against itself",
+          );
+          result.check(
+            diffConfig(config, {
+              ...config,
+              fetchedAt: config.fetchedAt + 1,
+            }).length === 0,
+            "config fixture changes when only fetchedAt changes",
+          );
+
+          result.check(
+            fixtures.configChange !== undefined,
+            "config capability needs a configChange fixture",
+          );
+          if (fixtures.configChange !== undefined) {
+            const after = Schema.decodeUnknownResult(ConfigSnapshotSchema)(
+              fixtures.configChange.after,
+            );
+            result.check(
+              after._tag === "Success",
+              after._tag === "Failure"
+                ? `configChange.after is invalid: ${after.failure.message}`
+                : "configChange.after is invalid",
+            );
+            if (after._tag === "Success") {
+              result.check(
+                fixtures.configChange.codes.length > 0,
+                "configChange must expect at least one code",
+              );
+              result.check(
+                after.success.provider === config.provider &&
+                  after.success.version === config.version,
+                "configChange.after uses another provider or version",
+              );
+              result.check(
+                after.success.hash === configDigest(after.success),
+                "configChange.after hash does not match its content",
+              );
+              const expected = [...new Set(fixtures.configChange.codes)].sort(
+                compareStrings,
+              );
+              const actual = [
+                ...new Set(
+                  diffConfig(config, after.success).map(
+                    (change) => change.code,
+                  ),
+                ),
+              ].sort(compareStrings);
+              result.check(
+                expected.length === actual.length &&
+                  expected.every((code, index) => code === actual[index]),
+                `configChange expected [${expected.join(", ")}] but diff produced [${actual.join(", ")}]`,
+              );
+            }
+          }
+        }
+      }
     }
 
     return result.report();

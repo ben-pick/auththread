@@ -1,11 +1,13 @@
 services:
   auththread:
-    image: ${AUTHTHREAD_IMAGE:-ghcr.io/ben-pick/auththread:0.1.0}
+    image: ${AUTHTHREAD_IMAGE:-ghcr.io/ben-pick/auththread:0.3.0}
     environment:
       AUTHTHREAD_CONFIG: /etc/auththread/config.json
       AUTHTHREAD_DB: /var/lib/auththread/state.db
       AUTHTHREAD_QUIET_MS: ${AUTHTHREAD_QUIET_MS:-10000}
       AUTHTHREAD_SAMPLE_SUCCESS: ${AUTHTHREAD_SAMPLE_SUCCESS:-1}
+      AUTHTHREAD_DRIFT: "true"
+      AUTHTHREAD_DRIFT_INTERVAL_MS: ${AUTHTHREAD_DRIFT_INTERVAL_MS:-900000}
       OTLP_ENDPOINT: ${OTLP_ENDPOINT:-http://lgtm:4318/v1/traces}
       OTEL_SERVICE_NAME: auththread
     volumes:

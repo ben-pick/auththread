@@ -1,3 +1,4 @@
+import type { ConfigSnapshot } from "@auththread/config";
 import type {
   Attributes,
   CorrelationHints,
@@ -48,16 +49,7 @@ export interface ParseContext {
   readonly hashUser: (value: string) => string;
 }
 
-export interface ConfigSnapshot {
-  readonly provider: string;
-  readonly fetchedAt: number;
-  readonly hash: string;
-  readonly hooks: ReadonlyArray<{
-    readonly name: string;
-    readonly version: string;
-    readonly updatedAt: number;
-  }>;
-}
+export type { ConfigSnapshot };
 
 export interface ProviderAdapter<Settings = unknown> {
   readonly id: string;
@@ -71,7 +63,7 @@ export interface ProviderAdapter<Settings = unknown> {
   classify(event: ProviderEvent): { outcome?: Outcome; errorCode?: string };
   /** L4: map a hosted-page screen onto the neutral stage/method model. */
   classifyUiScreen?(screen: UiScreenInput): UiScreenClassification;
-  /** L5: fetch hook versions for change tracking. */
+  /** L5: fetch connection and hook configuration for change tracking. */
   fetchConfig?(
     settings: Settings,
   ): Effect.Effect<ConfigSnapshot, ProviderError>;
