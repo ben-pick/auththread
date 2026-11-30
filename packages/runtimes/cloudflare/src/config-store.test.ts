@@ -101,6 +101,35 @@ describe("durable object config store", () => {
     }),
   );
 
+  it.effect("keeps provider ids with a shared prefix apart", () =>
+    Effect.gen(function* () {
+      const storage = new FakeStorage();
+      const store = createDurableObjectConfigStore(storage);
+      const base = snapshot("Auth0", 1);
+      const custom = snapshot("Custom", 2);
+
+      yield* store.append("acme", "auth0", base);
+      yield* store.append("acme", "auth0:custom", custom);
+
+      const baseLatest = yield* store.latest("acme", "auth0");
+      const customLatest = yield* store.latest("acme", "auth0:custom");
+      if (Option.isSome(baseLatest)) {
+        expect(baseLatest.value.hash).toBe(base.hash);
+      }
+      if (Option.isSome(customLatest)) {
+        expect(customLatest.value.hash).toBe(custom.hash);
+      }
+
+      yield* store.append("acme", "auth0", snapshot("Auth0 next", 3));
+      expect([...storage.map.keys()]).toContain(
+        "config:auth0:00000000000000000002",
+      );
+      expect([...storage.map.keys()]).toContain(
+        "config:auth0%3Acustom:00000000000000000001",
+      );
+    }),
+  );
+
   it.effect("surfaces a corrupt payload", () =>
     Effect.gen(function* () {
       const storage = new FakeStorage();

@@ -19,7 +19,9 @@ export interface DurableObjectNamespaceLike {
   get(id: unknown): DurableObjectStubLike;
 }
 
-const keyPrefix = (provider: string): string => `config:${provider}:`;
+// Encode the provider so `auth0` and `auth0:custom` cannot share a prefix.
+const keyPrefix = (provider: string): string =>
+  `config:${encodeURIComponent(provider)}:`;
 
 const keyFor = (provider: string, sequence: number): string =>
   `${keyPrefix(provider)}${String(sequence).padStart(20, "0")}`;
