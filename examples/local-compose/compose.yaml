@@ -1,6 +1,6 @@
 services:
   auththread:
-    image: ${AUTHTHREAD_IMAGE:-ghcr.io/ben-pick/auththread:0.1.0}
+    image: ${AUTHTHREAD_IMAGE:-ghcr.io/ben-pick/auththread:0.3.0}
     environment:
       AUTHTHREAD_CONFIG: /etc/auththread/config.json
       AUTHTHREAD_DB: /var/lib/auththread/state.db

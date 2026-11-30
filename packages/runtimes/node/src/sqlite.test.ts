@@ -312,6 +312,50 @@ describe("sqlite store", () => {
     }),
   );
 
+  it.effect("migrates an existing V1 database and records the version", () =>
+    Effect.gen(function* () {
+      const path = join(dir(), "state.db");
+      const legacy = new DatabaseSync(path);
+      legacy.exec(`
+        CREATE TABLE items (
+          trace_id TEXT NOT NULL,
+          item_id TEXT NOT NULL,
+          at_ms INTEGER NOT NULL,
+          kind TEXT NOT NULL,
+          payload TEXT NOT NULL,
+          PRIMARY KEY (trace_id, item_id)
+        );
+      `);
+      legacy.close();
+
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const store = yield* createSQLiteStore({ path, autoStart: false });
+          yield* store.config.append(
+            "acme",
+            "auth0",
+            configSnapshot("Migrated", 1),
+          );
+          const latest = yield* store.config.latest("acme", "auth0");
+          expect(Option.isSome(latest)).toBe(true);
+        }),
+      );
+
+      const db = new DatabaseSync(path);
+      const version = db.prepare("PRAGMA user_version").get() as {
+        user_version: number;
+      };
+      const table = db
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'config_snapshots'",
+        )
+        .get() as { name: string } | undefined;
+      db.close();
+      expect(version.user_version).toBe(2);
+      expect(table?.name).toBe("config_snapshots");
+    }),
+  );
+
   it.effect("keeps the ledger across a restart", () =>
     Effect.gen(function* () {
       const path = join(dir(), "state.db");

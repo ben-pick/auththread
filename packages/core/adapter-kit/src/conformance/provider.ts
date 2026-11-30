@@ -215,6 +215,10 @@ export const runProviderConformance = <Settings>(
             "config fixture hash does not match configDigest",
           );
           result.check(
+            config.connections.length > 0,
+            "config fixture needs at least one connection",
+          );
+          result.check(
             new Set(config.connections.map((connection) => connection.id))
               .size === config.connections.length,
             "config fixture has duplicate connection ids",
@@ -259,6 +263,11 @@ export const runProviderConformance = <Settings>(
                 after.success.provider === config.provider &&
                   after.success.version === config.version,
                 "configChange.after uses another provider or version",
+              );
+              result.check(
+                /^[0-9a-f]{64}$/.test(after.success.hash) &&
+                  after.success.hash === configDigest(after.success),
+                "configChange.after hash does not match its content",
               );
               const expected = [...new Set(fixtures.configChange.codes)].sort(
                 compareStrings,

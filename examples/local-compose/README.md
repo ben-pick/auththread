@@ -23,6 +23,7 @@ with `domain` and `managementToken` to exercise a real drift check.
 For production, run the image directly and point `OTLP_ENDPOINT` at your own
 collector; do not treat this compose file as a supported deployment matrix.
 
-Pin `AUTHTHREAD_IMAGE` to a tag or digest even locally. The image is multi-arch
-and runs on amd64 and arm64. Do not run multiple replicas against one SQLite
+Pin `AUTHTHREAD_IMAGE` to a tag or digest even locally. The default is the
+`0.3.0` image, the first release with config drift. The image is multi-arch and
+runs on amd64 and arm64. Do not run multiple replicas against one SQLite
 volume; use one writer until the Redis/Postgres buffer lands.

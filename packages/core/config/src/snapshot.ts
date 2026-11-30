@@ -63,7 +63,16 @@ export const ConfigSnapshotSchema = Schema.Struct({
   hash: Schema.String.check(Schema.isMinLength(1)),
   connections: Schema.Array(ConnectionConfigSchema),
   hooks: Schema.Array(HookConfigSchema),
-});
+}).check(
+  Schema.makeFilter((snapshot) =>
+    new Set(snapshot.connections.map((connection) => connection.id)).size ===
+      snapshot.connections.length &&
+    new Set(snapshot.hooks.map((hook) => hook.id)).size ===
+      snapshot.hooks.length
+      ? true
+      : "connection and hook ids must be unique",
+  ),
+);
 
 export type ConfigSnapshot = Schema.Schema.Type<typeof ConfigSnapshotSchema>;
 

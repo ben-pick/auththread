@@ -454,6 +454,41 @@ describe("checkConfigDrift", () => {
     }).pipe(Effect.provide(memoryConfigStoreLayer)),
   );
 
+  it.effect(
+    "fails a stored snapshot whose hash does not match its content",
+    () =>
+      Effect.gen(function* () {
+        const store = yield* ConfigStore;
+        const stored = {
+          ...snap(),
+          connections: [connection({ name: "Tampered" })],
+        };
+        yield* store.append("acme", "auth0", stored);
+
+        const run = yield* checkConfigDrift({
+          targets: [target],
+          sources: [source(snap())],
+          onDrift: () => Effect.void,
+          onError: () => Effect.void,
+        });
+        expect(run.failed).toBe(1);
+      }).pipe(Effect.provide(memoryConfigStoreLayer)),
+  );
+
+  it.effect("rejects duplicate connection ids", () =>
+    Effect.gen(function* () {
+      const run = yield* checkConfigDrift({
+        targets: [target],
+        sources: [
+          source(snap([connection({ id: "dup" }), connection({ id: "dup" })])),
+        ],
+        onDrift: () => Effect.void,
+        onError: () => Effect.void,
+      });
+      expect(run.failed).toBe(1);
+    }).pipe(Effect.provide(memoryConfigStoreLayer)),
+  );
+
   it.effect("turns a synchronous onDrift throw into a per-target failure", () =>
     Effect.gen(function* () {
       const store = yield* ConfigStore;

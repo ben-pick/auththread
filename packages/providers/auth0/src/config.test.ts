@@ -166,6 +166,60 @@ describe("auth0 fetchConfig", () => {
     }),
   );
 
+  it.effect("paginates Actions and keeps every page", () =>
+    Effect.gen(function* () {
+      const requests: string[] = [];
+      const firstPage = Array.from({ length: 100 }, (_, index) => ({
+        ...action,
+        id: `act_0_${index}`,
+        name: `Page 0 ${index}`,
+      }));
+      const secondPage = [{ ...action, id: "act_1_0", name: "Page 1 action" }];
+      const snapshot = yield* withFetch(
+        (url) => {
+          requests.push(url.toString());
+          if (url.pathname === "/api/v2/connections") {
+            return { connections: [] };
+          }
+          return {
+            actions:
+              url.searchParams.get("page") === "0" ? firstPage : secondPage,
+          };
+        },
+        auth0Adapter.fetchConfig?.({
+          domain: "acme.auth0.com",
+          managementToken: "token",
+        }) ?? Effect.die("missing fetchConfig"),
+      );
+
+      expect(snapshot.hooks).toHaveLength(101);
+      expect(requests.some((url) => url.includes("page=1"))).toBe(true);
+      expect(snapshot.hooks.some((hook) => hook.id === "act_1_0")).toBe(true);
+    }),
+  );
+
+  it.effect("refuses to truncate Actions at the page cap", () =>
+    Effect.gen(function* () {
+      const fullPage = Array.from({ length: 100 }, (_, index) => ({
+        ...action,
+        id: `act_${index}`,
+      }));
+      const error = yield* withFetch(
+        (url) =>
+          url.pathname === "/api/v2/connections"
+            ? { connections: [] }
+            : { actions: fullPage },
+        auth0Adapter
+          .fetchConfig?.({
+            domain: "acme.auth0.com",
+            managementToken: "token",
+          })
+          .pipe(Effect.flip) ?? Effect.die("missing fetchConfig"),
+      );
+      expect(error.message).toContain("actions pagination exceeded 50 pages");
+    }),
+  );
+
   it.effect("never serialises private material", () =>
     Effect.gen(function* () {
       const snapshot = yield* withFetch(

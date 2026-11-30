@@ -218,6 +218,52 @@ describe("provider conformance", () => {
     }),
   );
 
+  it.effect("fails a hooks-only config fixture", () =>
+    Effect.gen(function* () {
+      const report = yield* runProviderConformance(fakeAdapter, {
+        ...providerFixtures,
+        config: sealConfigSnapshot(
+          {
+            provider: "fake",
+            connections: [],
+            hooks: [{ id: "hook_1", name: "Hook", version: "v1" }],
+          },
+          1,
+        ),
+        configChange: {
+          after: sealConfigSnapshot(
+            {
+              provider: "fake",
+              connections: [],
+              hooks: [{ id: "hook_1", name: "Hook", version: "v2" }],
+            },
+            2,
+          ),
+          codes: ["auth.config.hook.version.changed"] as const,
+        },
+      });
+      expect(report.failures.join(" ")).toContain("at least one connection");
+    }),
+  );
+
+  it.effect("fails a configChange with a stale hash", () =>
+    Effect.gen(function* () {
+      const report = yield* runProviderConformance(fakeAdapter, {
+        ...providerFixtures,
+        configChange: {
+          after: {
+            ...configAfter,
+            hooks: [{ id: "hook_1", name: "Hook", version: "v3" }],
+          },
+          codes: ["auth.config.hook.version.changed"] as const,
+        },
+      });
+      expect(report.failures.join(" ")).toContain(
+        "configChange.after hash does not match",
+      );
+    }),
+  );
+
   it.effect(
     "fails an adapter that accepts unverified requests and leaks identifiers",
     () =>

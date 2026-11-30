@@ -48,7 +48,7 @@ export interface SQLiteStore {
   readonly close: Effect.Effect<void>;
 }
 
-const SCHEMA = `
+const SCHEMA_V1 = `
 CREATE TABLE IF NOT EXISTS items (
   trace_id TEXT NOT NULL,
   item_id TEXT NOT NULL,
@@ -85,7 +85,9 @@ CREATE TABLE IF NOT EXISTS trace_owners (
   trace_id TEXT PRIMARY KEY,
   tenant TEXT NOT NULL
 );
+`;
 
+const SCHEMA_V2 = `
 CREATE TABLE IF NOT EXISTS config_snapshots (
   tenant TEXT NOT NULL,
   provider TEXT NOT NULL,
@@ -97,6 +99,30 @@ CREATE TABLE IF NOT EXISTS config_snapshots (
 CREATE INDEX IF NOT EXISTS config_snapshots_latest
   ON config_snapshots(tenant, provider, seq DESC);
 `;
+
+/**
+ * Numbered migrations, per ADR-0009. An older database has user_version 0 and
+ * all five V1 tables, so the V1 script is a no-op there and V2 adds the ledger.
+ */
+const migrate = (database: DatabaseSync): void => {
+  const row = database.prepare("PRAGMA user_version").get() as
+    | { user_version?: number }
+    | undefined;
+  const version = row?.user_version ?? 0;
+
+  if (version < 1) {
+    database.exec("BEGIN IMMEDIATE");
+    database.exec(SCHEMA_V1);
+    database.exec("PRAGMA user_version = 1");
+    database.exec("COMMIT");
+  }
+  if (version < 2) {
+    database.exec("BEGIN IMMEDIATE");
+    database.exec(SCHEMA_V2);
+    database.exec("PRAGMA user_version = 2");
+    database.exec("COMMIT");
+  }
+};
 
 const stringValue = (value: unknown): string | undefined =>
   Option.getOrUndefined(Schema.decodeUnknownOption(Schema.String)(value));
@@ -142,7 +168,7 @@ export const createSQLiteStore = (
           database.exec("PRAGMA journal_mode = WAL;");
           database.exec("PRAGMA synchronous = NORMAL;");
           database.exec("PRAGMA busy_timeout = 5000;");
-          database.exec(SCHEMA);
+          migrate(database);
           return database;
         },
         catch: (cause) => fail("open", cause),

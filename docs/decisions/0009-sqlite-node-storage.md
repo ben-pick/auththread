@@ -19,6 +19,8 @@ scope:
 - The store opens with `journal_mode = WAL`, `synchronous = NORMAL` and `busy_timeout = 5000`.
 - Items, hints, transactions, finalise deadlines and trace owners live in five tables. Every
   append is one `BEGIN IMMEDIATE` transaction, so an item and its index cannot diverge.
+- The schema has two numbered migrations. `migrate` records the applied version in
+  `PRAGMA user_version`: V1 creates the five journey tables, V2 adds the config ledger.
 - `AUTHTHREAD_DB` enables the store in the Node example. Without it the runtime keeps the
   memory buffer.
 - Startup rebuilds any missing or stale deadline from `MAX(items.at_ms) + quietMs`. A crash
@@ -37,9 +39,9 @@ scope:
 - The buffer uses prepared statements and explicit SQL, not an ORM. The schema is five tables
   and the payload is opaque JSON. Drizzle is reserved for the settings layer, where the
   relations and schema churn are.
-- A schema change needs a migration before it ships. `CREATE TABLE IF NOT EXISTS` creates the
-  first schema; it does not alter an existing one. Use numbered SQL with `PRAGMA user_version`
-  until the settings layer justifies a migration tool.
+- A schema change needs a migration before it ships. `migrate` runs numbered SQL and records
+  the version with `PRAGMA user_version`. `CREATE TABLE IF NOT EXISTS` alone is not an upgrade
+  path. Use numbered SQL until the settings layer justifies a migration tool.
 - No PII in the database. Rows hold redacted items; the tenant salt is what makes hashes
   stable.
 
@@ -58,5 +60,4 @@ The real gap was recovery, not query ergonomics, so the store stays small and ex
 
 - Redis or Valkey buffer for more than one replica.
 - Postgres settings, API key rotation and config history, with Drizzle.
-- Numbered migrations for the SQLite schema.
 - Pruning by age is implemented on the buffer, but no runtime calls it on a timer yet.

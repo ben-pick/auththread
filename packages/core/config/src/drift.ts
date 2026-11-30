@@ -269,6 +269,14 @@ export const checkConfigDrift = <Settings>(
         }
 
         const before = previous.value;
+        if (before.hash !== configDigest(before)) {
+          return yield* reportFailure({
+            tenant: target.tenant,
+            provider: target.provider,
+            operation: "read",
+            error: new Error("stored snapshot hash does not match its content"),
+          });
+        }
         if (
           before.provider !== snapshot.provider ||
           before.version !== snapshot.version
