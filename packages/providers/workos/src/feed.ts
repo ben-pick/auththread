@@ -44,7 +44,8 @@ interface ParsedSignature {
 const parseSignatureHeader = (value: string): ParsedSignature => {
   let timestamp: string | undefined;
   const signatures: string[] = [];
-  for (const entry of value.split(/[\s,]+/)) {
+  for (const raw of value.split(",")) {
+    const entry = raw.trim();
     const separator = entry.indexOf("=");
     if (separator === -1) continue;
     const key = entry.slice(0, separator).trim();
@@ -82,10 +83,16 @@ export const verifyWorkOsWebhook = (
 
     const { timestamp, signatures } = parseSignatureHeader(raw);
     if (timestamp === undefined || signatures.length === 0) return false;
-    if (!/^\d+$/.test(timestamp)) return false;
 
-    const signedAtMs = Number(timestamp);
-    if (!Number.isSafeInteger(signedAtMs)) return false;
+    const signedAtMs = Option.getOrUndefined(
+      Schema.decodeUnknownOption(Schema.FiniteFromString)(timestamp),
+    );
+    if (
+      signedAtMs === undefined ||
+      !Number.isSafeInteger(signedAtMs) ||
+      signedAtMs < 0
+    )
+      return false;
 
     const nowMs = yield* Clock.currentTimeMillis;
     if (Math.abs(nowMs - signedAtMs) > SIGNATURE_TOLERANCE_MS) return false;
@@ -105,7 +112,7 @@ const EnvelopeSchema = Schema.Struct({
   event: Schema.String,
   id: Schema.optionalKey(nullableString),
   data: Schema.optionalKey(Schema.Unknown),
-  created_at: Schema.String,
+  created_at: Schema.DateFromString,
   context: Schema.optionalKey(
     Schema.Struct({
       client_id: Schema.optionalKey(nullableString),
@@ -178,8 +185,7 @@ export const parseWorkOsWebhook = (
     const payloadId = payload.id ?? undefined;
     if (payloadId === undefined || payloadId.length === 0) return [];
 
-    const atMs = Date.parse(payload.created_at);
-    if (Number.isNaN(atMs)) return [];
+    const atMs = payload.created_at.getTime();
 
     const emptyData: typeof DataSchema.Type = {};
     const decodedData =

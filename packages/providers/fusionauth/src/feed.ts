@@ -87,7 +87,7 @@ const ReasonSchema = Schema.Struct({
 const EventSchema = Schema.Struct({
   id: Schema.optionalKey(Schema.String),
   type: Schema.String,
-  createInstant: Schema.Number,
+  createInstant: Schema.Finite,
   authenticationType: Schema.optionalKey(Schema.String),
   user: Schema.optionalKey(UserSchema),
   reason: Schema.optionalKey(ReasonSchema),
@@ -211,7 +211,6 @@ const eventOf = (
   event: typeof EventSchema.Type,
   context: ParseContext,
 ): ProviderEvent[] => {
-  if (!Number.isFinite(event.createInstant)) return [];
   if (event.id === undefined || event.id.length === 0) return [];
 
   const userId = event.user?.id;

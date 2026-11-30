@@ -35,14 +35,14 @@ const DataSchema = Schema.Struct({
   id: Schema.optionalKey(Schema.String),
   object: Schema.optionalKey(Schema.String),
   user_id: Schema.optionalKey(Schema.String),
-  created_at: Schema.optionalKey(Schema.Number),
-  updated_at: Schema.optionalKey(Schema.Number),
+  created_at: Schema.optionalKey(Schema.Finite),
+  updated_at: Schema.optionalKey(Schema.Finite),
 });
 
 const EnvelopeSchema = Schema.Struct({
   object: Schema.optionalKey(Schema.Literal("event")),
   type: Schema.String,
-  timestamp: Schema.optionalKey(Schema.Number),
+  timestamp: Schema.optionalKey(Schema.Finite),
   instance_id: Schema.optionalKey(Schema.String),
   data: Schema.optionalKey(DataSchema),
 });
@@ -76,7 +76,7 @@ const eventOf = (
   context: ParseContext,
 ): ProviderEvent[] => {
   const atMs = envelope.timestamp ?? data.updated_at ?? data.created_at;
-  if (atMs === undefined || !Number.isFinite(atMs)) return [];
+  if (atMs === undefined) return [];
 
   const dataId = data.id;
   if (dataId === undefined) return [];

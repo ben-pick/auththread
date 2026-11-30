@@ -1,4 +1,4 @@
-import { Clock, Effect } from "effect";
+import { Clock, Effect, Option, Schema } from "effect";
 import { FeedError } from "./errors.ts";
 import type { FeedRequest } from "./provider.ts";
 
@@ -14,41 +14,20 @@ export interface StandardWebhookOptions {
   readonly now?: Effect.Effect<number>;
 }
 
-const BASE64_ALPHABET =
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-/** Pure decoder, so a malformed secret cannot throw at the feed boundary. */
-export const base64Decode = (value: string): Uint8Array | undefined => {
-  const compact = value.replace(/\s/g, "").replace(/=+$/, "");
-  if (compact.length % 4 === 1) return undefined;
-  const padded = compact.padEnd(
-    compact.length + ((4 - (compact.length % 4)) % 4),
-    "=",
+/** Decode standard base64 with Effect Schema. Returns undefined on bad input. */
+export const base64Decode = (value: string): Uint8Array | undefined =>
+  Option.getOrUndefined(
+    Schema.decodeUnknownOption(Schema.Uint8ArrayFromBase64)(value),
   );
-  const padding = padded.endsWith("==") ? 2 : padded.endsWith("=") ? 1 : 0;
-  const bytes = new Uint8Array((padded.length / 4) * 3 - padding);
-  let offset = 0;
-  let buffer = 0;
-  let bits = 0;
-  for (const character of compact) {
-    const index = BASE64_ALPHABET.indexOf(character);
-    if (index === -1) return undefined;
-    buffer = (buffer << 6) | index;
-    bits += 6;
-    if (bits >= 8) {
-      bits -= 8;
-      bytes[offset] = (buffer >> bits) & 0xff;
-      offset += 1;
-    }
-  }
-  return bytes;
-};
 
 export const base64Encode = (bytes: Uint8Array): string =>
-  btoa(String.fromCharCode(...bytes));
+  Schema.encodeSync(Schema.Uint8ArrayFromBase64)(bytes);
 
+/** Decode base64url with Effect Schema. Returns undefined on bad input. */
 export const base64UrlDecode = (value: string): Uint8Array | undefined =>
-  base64Decode(value.replace(/-/g, "+").replace(/_/g, "/"));
+  Option.getOrUndefined(
+    Schema.decodeUnknownOption(Schema.Uint8ArrayFromBase64Url)(value),
+  );
 
 /** Constant-time comparison. Lengths are public, so an early length check is safe. */
 export const timingSafeEqual = (
@@ -169,14 +148,22 @@ export const verifyStandardWebhook = (
     const signatures = header(request, "webhook-signature", "svix-signature");
     if (id === undefined || timestamp === undefined || signatures === undefined)
       return false;
-    if (!/^\d+$/.test(timestamp)) return false;
+
+    const signedAt = Option.getOrUndefined(
+      Schema.decodeUnknownOption(Schema.FiniteFromString)(timestamp),
+    );
+    if (
+      signedAt === undefined ||
+      !Number.isSafeInteger(signedAt) ||
+      signedAt < 0
+    )
+      return false;
 
     const toleranceMs = options.toleranceMs ?? STANDARD_WEBHOOK_TOLERANCE_MS;
     if (toleranceMs > 0) {
       const nowEffect = options.now ?? Clock.currentTimeMillis;
       const nowMs = yield* nowEffect;
-      if (Math.abs(nowMs - Number(timestamp) * 1000) > toleranceMs)
-        return false;
+      if (Math.abs(nowMs - signedAt * 1000) > toleranceMs) return false;
     }
 
     const expected = yield* hmacSha256(

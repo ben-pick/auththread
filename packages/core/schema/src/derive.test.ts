@@ -249,6 +249,11 @@ describe("provider event signals", () => {
     startMs: at,
     attributes: { "auth.journey.kind": "reset" },
   });
+  const untaggedLogin = span({
+    spanId: parseSpanId("7777777777777777"),
+    name: "auth.app.login_start",
+    startMs: at,
+  });
 
   it("reads an explicit event outcome", () => {
     expect(deriveOutcome([], [reset])).toBe("success");
@@ -286,6 +291,12 @@ describe("provider event signals", () => {
   it("ignores an untagged login failure on a reset journey", () => {
     const failure = event({ type: "login_failure", atMs: at + 200 });
     expect(deriveOutcome([resetJourney], [reset, failure])).toBe("success");
+  });
+
+  it("does not let a reset event reclassify an untagged login", () => {
+    const failure = event({ type: "login_failure", atMs: at + 100 });
+    expect(deriveKind([untaggedLogin], [failure, reset])).toBe("login");
+    expect(deriveOutcome([untaggedLogin], [failure, reset])).toBe("failed");
   });
 
   it("scopes a denial to its journey kind", () => {

@@ -5,7 +5,6 @@ import {
   isAuthUiStage,
   isJourneyKind,
   isOutcome,
-  isSignupEventType,
   type JourneyKind,
   journeyKindOfProviderEvent,
   type Outcome,
@@ -121,12 +120,18 @@ export function deriveKind(
     .find(isJourneyKind);
   if (explicit !== undefined) return explicit;
 
-  const eventKind = events
-    .map((event) => event.attributes["auth.journey.kind"])
-    .find(isJourneyKind);
-  if (eventKind !== undefined) return eventKind;
+  const eventKinds = events
+    .map((event) => {
+      const explicit = event.attributes["auth.journey.kind"];
+      return isJourneyKind(explicit)
+        ? explicit
+        : journeyKindOfProviderEvent(event.type);
+    })
+    .filter((kind): kind is JourneyKind => kind !== undefined);
 
-  if (events.some((event) => isSignupEventType(event.type))) return "signup";
+  if (eventKinds.includes("signup")) return "signup";
+  if (eventKinds.includes("login")) return "login";
+  if (eventKinds.includes("reset")) return "reset";
   return "login";
 }
 
