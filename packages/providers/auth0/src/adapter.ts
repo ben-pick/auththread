@@ -166,7 +166,7 @@ const optionsOf = (
   });
 
 const thumbprintOf = (value: string): string | undefined => {
-  const normalised = value.replace(/:/g, "").trim().toLowerCase();
+  const normalised = value.split(":").join("").trim().toLowerCase();
   return normalised.length === 0 ? undefined : `thumbprint:${normalised}`;
 };
 

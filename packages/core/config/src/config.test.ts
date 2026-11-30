@@ -52,6 +52,15 @@ describe("snapshot", () => {
     expect(certificateFingerprint(pem)).toHaveLength(64);
   });
 
+  it("fingerprints inline PEM armour", () => {
+    const body = "MIIBszCCAVmgAwIBAgIUY2VydA==";
+    expect(
+      certificateFingerprint(
+        `-----BEGIN CERTIFICATE-----${body}-----END CERTIFICATE-----`,
+      ),
+    ).toBe(certificateFingerprint(body));
+  });
+
   it("produces the same hash at different fetch times", () => {
     expect(snap(undefined, undefined, 1).hash).toBe(
       snap(undefined, undefined, 2).hash,
@@ -425,6 +434,24 @@ describe("checkConfigDrift", () => {
             fetchConfig: () => {
               throw new Error("boom");
             },
+          },
+        ],
+        onDrift: () => Effect.void,
+        onError: () => Effect.void,
+      });
+      expect(run.failed).toBe(1);
+    }).pipe(Effect.provide(memoryConfigStoreLayer)),
+  );
+
+  it.effect("rejects a snapshot whose hash is not a SHA-256 hex digest", () =>
+    Effect.gen(function* () {
+      const run = yield* checkConfigDrift({
+        targets: [target],
+        sources: [
+          {
+            id: "auth0",
+            fetchConfig: () =>
+              Effect.succeed({ ...snap(), hash: "not-a-hash" }),
           },
         ],
         onDrift: () => Effect.void,

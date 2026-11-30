@@ -10,6 +10,7 @@ export type {
 export {
   CONFIG_CHANGE_CODES,
   CONFIG_SNAPSHOT_VERSION,
+  ConfigHashSchema,
   ConfigSnapshotSchema,
   certificateFingerprint,
   configDigest,

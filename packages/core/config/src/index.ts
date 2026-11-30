@@ -27,6 +27,7 @@ export type {
 export {
   CONFIG_SNAPSHOT_VERSION,
   CONNECTION_PROTOCOLS,
+  ConfigHashSchema,
   ConfigSnapshotSchema,
   ConnectionConfigSchema,
   certificateFingerprint,

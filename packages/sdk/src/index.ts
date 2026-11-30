@@ -32,6 +32,7 @@ export type {
 } from "@auththread/config";
 export {
   CONFIG_CHANGE_CODES,
+  ConfigHashSchema,
   ConfigSnapshotSchema,
   ConfigStore,
   ConfigStoreError,

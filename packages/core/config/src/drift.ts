@@ -196,10 +196,7 @@ export const checkConfigDrift = <Settings>(
         }
 
         // A hash that covers only part of the snapshot would hide changes.
-        if (
-          !/^[0-9a-f]{64}$/.test(snapshot.hash) ||
-          snapshot.hash !== configDigest(snapshot)
-        ) {
+        if (snapshot.hash !== configDigest(snapshot)) {
           return yield* reportFailure({
             tenant: target.tenant,
             provider: target.provider,

@@ -3,6 +3,11 @@ import { Schema } from "effect";
 
 export const CONFIG_SNAPSHOT_VERSION = "1" as const;
 
+/** A SHA-256 hex digest. Schema owns the format so runners do not hand-roll it. */
+export const ConfigHashSchema = Schema.String.check(
+  Schema.isPattern(/^[0-9a-f]{64}$/),
+);
+
 /** A derived hint. `strategy` is the provider's exact value and the primary key for changes. */
 export const CONNECTION_PROTOCOLS = [
   "saml",
@@ -60,7 +65,7 @@ export const ConfigSnapshotSchema = Schema.Struct({
   version: Schema.Literal(CONFIG_SNAPSHOT_VERSION),
   provider: Schema.String.check(Schema.isMinLength(1)),
   fetchedAt: Schema.Number,
-  hash: Schema.String.check(Schema.isMinLength(1)),
+  hash: ConfigHashSchema,
   connections: Schema.Array(ConnectionConfigSchema),
   hooks: Schema.Array(HookConfigSchema),
 }).check(
@@ -85,15 +90,25 @@ export interface ConfigContent {
 /**
  * SHA-256 of the normalised certificate body, not an X.509 thumbprint.
  *
- * The armour and all whitespace are removed first, so a PEM certificate and the
- * same certificate as bare base64 DER produce the same fingerprint.
+ * PEM armour, line breaks and horizontal whitespace are removed first, so a PEM
+ * certificate and the same certificate as bare base64 DER produce the same
+ * fingerprint.
  */
-export const certificateFingerprint = (certificate: string): string =>
-  sha256Hex(
-    certificate
-      .replace(/[ \t]*-----(?:BEGIN|END)[^-]*-----[ \t]*/g, "")
-      .replace(/\s+/g, ""),
+export const certificateFingerprint = (certificate: string): string => {
+  const parts = certificate.split("-----");
+  const body = parts.length >= 4 ? (parts[2] ?? "") : certificate;
+  return sha256Hex(
+    body
+      .split(" ")
+      .join("")
+      .split("\n")
+      .join("")
+      .split("\r")
+      .join("")
+      .split("\t")
+      .join(""),
   );
+};
 
 const uniqueSorted = (values: readonly string[]): string[] =>
   [...new Set(values)].sort(compareStrings);

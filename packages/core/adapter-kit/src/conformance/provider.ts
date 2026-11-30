@@ -207,10 +207,6 @@ export const runProviderConformance = <Settings>(
             "config fixture fetchedAt is not finite",
           );
           result.check(
-            /^[0-9a-f]{64}$/.test(config.hash),
-            "config fixture hash is not 64 lowercase hex characters",
-          );
-          result.check(
             config.hash === configDigest(config),
             "config fixture hash does not match configDigest",
           );
@@ -265,8 +261,7 @@ export const runProviderConformance = <Settings>(
                 "configChange.after uses another provider or version",
               );
               result.check(
-                /^[0-9a-f]{64}$/.test(after.success.hash) &&
-                  after.success.hash === configDigest(after.success),
+                after.success.hash === configDigest(after.success),
                 "configChange.after hash does not match its content",
               );
               const expected = [...new Set(fixtures.configChange.codes)].sort(
